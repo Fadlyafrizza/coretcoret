@@ -1,0 +1,77 @@
+x-app-build: &app-build
+  image: coretyuk-backend:latest
+  build:
+    context: .
+    dockerfile: Dockerfile
+
+services:
+  app:
+    <<: *app-build
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      RUN_INIT: "true"
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    volumes:
+      - storage_public:/app/storage/app/public
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  reverb:
+    <<: *app-build
+    restart: unless-stopped
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:${REVERB_PUBLISH_PORT:-8080}:8080"
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 8080) ? 0 : 1);"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  queue:
+    <<: *app-build
+    restart: unless-stopped
+    command: ["php", "artisan", "queue:work", "--sleep=0.5", "--tries=3", "--max-time=3600"]
+    stop_grace_period: 60s
+    env_file:
+      - .env
+    volumes:
+      - storage_public:/app/storage/app/public
+    depends_on:
+      app:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-coretcoret}
+      POSTGRES_USER: ${DB_USERNAME:-coretcoret}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-coretcoret} -d ${DB_DATABASE:-coretcoret}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
+  storage_public:
