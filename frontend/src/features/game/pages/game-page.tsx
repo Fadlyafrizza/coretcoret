@@ -175,7 +175,7 @@ export function GamePage() {
     <div className="min-h-dvh bg-bg">
       <GameHeader room={room} round={activeRound} onLeave={() => setLeaveOpen(true)} />
 
-      <main className="mx-auto w-full max-w-[1500px] px-3 pb-10 pt-4 sm:px-6 sm:pt-5">
+      <main className="mx-auto w-full max-w-375 px-3 pb-10 pt-4 sm:px-6 sm:pt-5">
         {activeRound === null || phase === 'finished' ? (
           <IntermissionCard round={activeRound} />
         ) : phase === 'drawing' ? (

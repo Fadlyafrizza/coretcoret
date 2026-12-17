@@ -13,6 +13,7 @@ class ResultDrawingResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
+            'id' => $this->id,
             'round_number' => $this->round->round_number,
             'theme' => $this->round->theme->title,
             'image_url' => $this->image_url,

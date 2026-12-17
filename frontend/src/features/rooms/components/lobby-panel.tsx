@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Copy,
-  Crown,
   DoorOpen,
   Link2,
   LogOut,
@@ -17,18 +15,19 @@ import {
   Users,
 } from 'lucide-react'
 import { SiteHeader } from '../../../shared/components/site-header'
-import { Avatar } from '../../../shared/components/avatar'
 import { DoodleSquiggle, DoodleStar } from '../../../shared/components/doodles'
 import { ErrorNotice } from '../../../shared/components/error-notice'
 import { Modal } from '../../../shared/components/modal'
 import { QrCode } from '../../../shared/components/qr-code'
-import type { Player, Room } from '../../../shared/api/types'
+import type { Room } from '../../../shared/api/types'
 import { getApiErrorMessage } from '../../../shared/api/http'
 import { cn } from '../../../shared/lib/cn'
 import { usePageTitle } from '../../../shared/hooks/use-page-title'
 import { leaveRoom, startRoom } from '../api/rooms.api'
 import { forgetPlayerRoom } from '../../session/session.service'
 import { RoomCode } from './room-code'
+import { PlayerCard } from './player-card'
+import { StatTile } from './stat-tile'
 
 interface LobbyPanelProps {
   room: Room
@@ -119,7 +118,7 @@ export function LobbyPanel({ room, playerId }: LobbyPanelProps) {
           <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="eyebrow text-accent">Room menunggu</p>
-              <h1 className="mt-2 font-display text-4xl font-extrabold tracking-[-0.05em] text-on-bg sm:text-5xl">
+              <h1 className="mt-2 font-display text-4xl font-extrabold tracking-tighter text-on-bg sm:text-5xl">
                 Ajak temanmu,
                 <br />
                 lalu mulai.
@@ -149,7 +148,7 @@ export function LobbyPanel({ room, playerId }: LobbyPanelProps) {
                   Link undangan
                 </p>
                 <div className="flex flex-col gap-2 sm:flex-row">
-                  <code className="min-w-0 flex-1 truncate rounded-xl border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink">
+                  <code className="min-w-0 flex-1 truncate rounded-xl border border-line bg-surface px-3 py-3 text-xs font-semibold text-ink">
                     {shareUrl}
                   </code>
                   <button
@@ -217,7 +216,7 @@ export function LobbyPanel({ room, playerId }: LobbyPanelProps) {
                 {Array.from({ length: openSlots }).map((_, index) => (
                   <div
                     key={`empty-${index}`}
-                    className="flex min-h-[68px] items-center gap-3 rounded-2xl border border-dashed border-line px-3 text-sm font-semibold text-muted"
+                    className="flex min-h-17 items-center gap-3 rounded-2xl border border-dashed border-line px-3 text-sm font-semibold text-muted"
                   >
                     <span className="grid size-9 place-items-center rounded-full border border-dashed border-line">
                       +
@@ -318,53 +317,6 @@ export function LobbyPanel({ room, playerId }: LobbyPanelProps) {
           </button>
         </div>
       </Modal>
-    </div>
-  )
-}
-
-function PlayerCard({ player, isMe }: { player: Player; isMe: boolean }) {
-  return (
-    <div
-      className={cn(
-        'flex min-h-[68px] items-center gap-3 rounded-2xl border border-line bg-surface-2 px-3 py-2.5',
-        !player.is_connected && 'opacity-55',
-        isMe && 'border-accent ring-1 ring-accent',
-      )}
-    >
-      <Avatar name={player.nickname} emoji={player.avatar} size="md" />
-      <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 truncate text-sm font-bold text-ink">
-          <span className="truncate">{player.nickname}</span>
-          {player.is_host && <Crown className="size-3.5 shrink-0 text-accent" />}
-        </p>
-        <p className="mt-0.5 flex items-center gap-1.5 text-[0.68rem] font-semibold text-muted">
-          {isMe && <span className="text-accent">Kamu</span>}
-          {isMe && <span aria-hidden="true">·</span>}
-          <span className={player.is_connected ? 'text-success' : 'text-danger'}>
-            {player.is_connected ? 'Terhubung' : 'Terputus'}
-          </span>
-        </p>
-      </div>
-    </div>
-  )
-}
-
-function StatTile({
-  icon,
-  label,
-  value,
-}: {
-  icon: ReactNode
-  label: string
-  value: string
-}) {
-  return (
-    <div className="rounded-2xl border border-line bg-surface-2 p-3">
-      <span className="flex items-center gap-1.5 text-[0.65rem] font-bold uppercase tracking-wider text-muted">
-        <span className="text-accent">{icon}</span>
-        {label}
-      </span>
-      <p className="mt-1 font-display text-sm font-extrabold text-ink">{value}</p>
     </div>
   )
 }

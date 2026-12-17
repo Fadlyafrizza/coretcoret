@@ -20,6 +20,7 @@ class RoundStarted implements ShouldBroadcast, ShouldDispatchAfterCommit
         public int $themeId,
         public string $themeTitle,
         public ?string $themeCategory,
+        public string $drawingStartsAt,
         public string $drawingEndsAt,
     ) {}
 
@@ -50,6 +51,7 @@ class RoundStarted implements ShouldBroadcast, ShouldDispatchAfterCommit
                 'title' => $this->themeTitle,
                 'category' => $this->themeCategory,
             ],
+            'drawing_starts_at' => $this->drawingStartsAt,
             'drawing_ends_at' => $this->drawingEndsAt,
         ];
     }

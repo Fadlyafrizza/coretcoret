@@ -10,11 +10,11 @@ interface LogoProps {
 export function Logo({ compact = false, className, to = '/' }: LogoProps) {
   const content = (
     <span className={cn('inline-flex items-center gap-2.5', className)}>
-      <span className="grid size-9 shrink-0 place-items-center rounded-[13px] bg-surface text-ink shadow-sm">
+      <span className="grid size-12 shrink-0 place-items-center rounded-[13px] bg-surface text-ink shadow-sm">
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
-          className="size-5"
+          className="size-7"
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
@@ -26,7 +26,7 @@ export function Logo({ compact = false, className, to = '/' }: LogoProps) {
         </svg>
       </span>
       {!compact && (
-        <span className="font-display text-[1.35rem] font-extrabold tracking-[-0.04em]">
+        <span className="font-display text-2xl font-extrabold tracking-[-0.04em]">
           coret<span className="text-accent">yuk</span>
         </span>
       )}

@@ -9,11 +9,14 @@ use App\Http\Resources\CommentResource;
 use App\Http\Resources\DrawingResource;
 use App\Http\Resources\RatingResource;
 use App\Http\Resources\RoundStateResource;
+use App\Models\Drawing;
 use App\Models\Player;
 use App\Services\GameService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class GameController extends Controller
 {
@@ -58,6 +61,32 @@ class GameController extends Controller
         return RatingResource::make($rating)
             ->response()
             ->setStatusCode(JsonResponse::HTTP_CREATED);
+    }
+
+    public function downloadDrawing(Request $request, int $drawing): StreamedResponse
+    {
+        $drawingModel = Drawing::query()->with('round.room')->findOrFail($drawing);
+        $player = $this->playerFromRequest($request);
+        $room = $drawingModel->round->room;
+
+        abort_unless($room->players()->whereKey($player->id)->exists(), JsonResponse::HTTP_NOT_FOUND);
+        abort_unless($room->status === 'finished', JsonResponse::HTTP_CONFLICT, 'Gambar hanya dapat diunduh setelah game selesai.');
+
+        $disk = Storage::disk('public');
+        abort_unless($disk->exists($drawingModel->image_path), JsonResponse::HTTP_NOT_FOUND, 'File gambar tidak ditemukan.');
+
+        $stream = $disk->readStream($drawingModel->image_path);
+        abort_unless(is_resource($stream), JsonResponse::HTTP_NOT_FOUND, 'File gambar tidak dapat dibaca.');
+
+        return response()->streamDownload(function () use ($stream): void {
+            try {
+                fpassthru($stream);
+            } finally {
+                fclose($stream);
+            }
+        }, sprintf('coretyuk-ronde-%d.png', $drawingModel->round->round_number), [
+            'Content-Type' => 'image/png',
+        ]);
     }
 
     public function postComment(

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { Check, Dices, Minus, Plus, Users } from "lucide-react";
+import { ArrowBigUpDashIcon, Check, Dices, Users } from "lucide-react";
 import { SiteHeader } from "../../../shared/components/site-header";
 import { Avatar } from "../../../shared/components/avatar";
 import { AvatarPicker } from "../../../shared/components/avatar-picker";
@@ -15,6 +15,10 @@ import { cn } from "../../../shared/lib/cn";
 import { createRoom } from "../../rooms/api/rooms.api";
 import { rememberPlayerSession } from "../../session/session.service";
 import { usePlayerSession } from "../../session/session.store";
+import { OptionChip } from "../components/option-chip";
+import { Stepper } from "../components/stepper";
+import { StarIcon } from "../../../shared/components/star-icon";
+import { PencilLineIcon } from "../../../shared/components/pencil-icon";
 
 type PresetId = "cepat" | "santai" | "custom";
 
@@ -38,7 +42,6 @@ const presetDetails: Array<{
   { id: "cepat", label: "Cepat", hint: "2 ronde · 60/30 dtk" },
   { id: "santai", label: "Santai", hint: "3 ronde · 120/45 dtk" },
 ];
-
 
 const drawTimeOptions = [30, 60, 90, 120, 180];
 const judgeTimeOptions = [15, 30, 45, 60, 90];
@@ -153,19 +156,27 @@ export function CreatePage() {
     });
   }
 
-
   return (
-    <div className="min-h-dvh bg-bg">
-      <SiteHeader showBack backTo="/" backLabel="Beranda" />
+    <div className="flex flex-col items-baseline min-h-dvh bg-bg">
+      <SiteHeader />
 
-      <main className="mx-auto w-full max-w-7xl px-5 pb-16 sm:px-8">
-        <div className="mb-8 max-w-2xl">
-          <p className="eyebrow text-accent">Buat room baru</p>
-          <h1 className="mt-3 font-display text-4xl font-extrabold tracking-[-0.04em] text-on-bg sm:text-5xl">
-            Siapkan Ruangan
-            <br />
-            buat gambar bareng.
-          </h1>
+      <main className="mx-auto my-auto w-full max-w-7xl px-5 pb-16 sm:px-8">
+        <div className="mb-6 w-full flex flex-row justify-between items-end">
+          <div>
+            <p className="eyebrow text-accent text-xl -mb-2">Buat room baru</p>
+            <h1 className="mt-3 font-display text-4xl font-extrabold tracking-[-0.04em] text-on-bg sm:text-5xl">
+              Baru gambar bareng.
+            </h1>
+          </div>
+          <div className="flex items-center group mr-2">
+            <ArrowBigUpDashIcon className="mr-1 -rotate-90 group-hover:text-on-bg text-on-bg-muted transition-colors" />
+            <Link
+              to="/"
+              className="hidden text-lg font-semibold text-on-bg-muted transition hover:text-on-bg sm:inline"
+            >
+              Beranda
+            </Link>
+          </div>
         </div>
 
         <form
@@ -181,7 +192,7 @@ export function CreatePage() {
 
             <label
               htmlFor="nickname"
-              className="mt-6 block text-sm font-bold text-ink"
+              className="mt-6 block text-lg font-bold text-ink"
             >
               Nickname
             </label>
@@ -235,13 +246,7 @@ export function CreatePage() {
 
           <div className="grid content-start gap-5">
             <section className="card p-6 sm:p-7">
-              <p className="eyebrow">02 — Aturan main</p>
-              <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
-                <h2 className="font-display text-2xl font-extrabold tracking-tight">
-                  Mau main berapa lama?
-                </h2>
-              </div>
-
+              <p className="eyebrow text-lg">02 — Aturan main</p>
               <div className="mt-5 grid gap-2 sm:grid-cols-3">
                 {presetDetails.map((item) => {
                   const active = preset === item.id;
@@ -315,7 +320,8 @@ export function CreatePage() {
                     <PencilLineIcon />
                     Waktu menggambar
                   </p>
-                  <div className="flex flex-wrap gap-1.5">
+
+                  <div className="flex flex-wrap items-center gap-1.5">
                     {drawTimeOptions.map((seconds) => (
                       <OptionChip
                         key={seconds}
@@ -324,6 +330,36 @@ export function CreatePage() {
                         onClick={() => updateConfig({ drawTime: seconds })}
                       />
                     ))}
+
+                    <div className="relative ml-0 sm:ml-1 w-full sm:w-58">
+                      <input
+                        key={config.drawTime}
+                        type="number"
+                        aria-label="Waktu menggambar custom dalam detik"
+                        className="field rounded-full h-10 w-full pr-9 text-center focus:outline-none! focus:ring-0! [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                        min={30}
+                        step={1}
+                        defaultValue={config.drawTime}
+                        onKeyDown={(e) => {
+                          if (["e", "E", "+", "-"].includes(e.key))
+                            e.preventDefault();
+                          if (e.key === "Enter") e.currentTarget.blur();
+                        }}
+                        onBlur={(e) => {
+                          const value = e.target.value;
+                          const seconds =
+                            value === ""
+                              ? config.drawTime
+                              : Math.max(15, Math.round(Number(value)));
+
+                          e.target.valueAsNumber = seconds;
+                          if (seconds !== config.drawTime) updateConfig({ drawTime: seconds });
+                        }}                      />
+
+                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-muted">
+                        dtk
+                      </span>
+                    </div>
                   </div>
                 </div>
 
@@ -350,18 +386,22 @@ export function CreatePage() {
               <span className="tape -top-2 right-10 rotate-6" />
               <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="eyebrow">03 — Ringkasan</p>
-                  <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight">
+                  <p className="eyebrow text-lg">03 — Ringkasan</p>
+                  <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight">
                     {config.rounds} ronde, {config.maxPlayers} pemain.
                   </h2>
                   <div className="mt-3 flex flex-wrap gap-1.5">
-                    <span className="chip">
+                    <span className="chip text-lg">
                       <Users className="size-3.5" />
                       {config.maxPlayers} kursi
                     </span>
-                    <span className="chip">{config.drawTime} dtk gambar</span>
-                    <span className="chip">{config.judgeTime} dtk nilai</span>
-                    <span className="chip">{config.rounds} ronde</span>
+                    <span className="chip text-lg">
+                      {config.drawTime} dtk gambar
+                    </span>
+                    <span className="chip text-lg">
+                      {config.judgeTime} dtk nilai
+                    </span>
+                    <span className="chip text-lg">{config.rounds} ronde</span>
                   </div>
                 </div>
 
@@ -391,118 +431,5 @@ export function CreatePage() {
         </form>
       </main>
     </div>
-  );
-}
-
-function Stepper({
-  label,
-  value,
-  min,
-  max,
-  suffix,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  suffix: string;
-  onChange: (value: number) => void;
-}) {
-  return (
-    <div>
-      <p className="mb-2 text-sm font-bold text-ink">{label}</p>
-      <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface-2 p-1.5">
-        <button
-          type="button"
-          className="btn btn-secondary btn-icon size-9"
-          onClick={() => onChange(Math.max(min, value - 1))}
-          disabled={value <= min}
-          aria-label={`Kurangi ${label}`}
-        >
-          <Minus className="size-4" />
-        </button>
-        <span className="text-center">
-          <span className="font-display text-2xl font-extrabold tabular-nums">
-            {value}
-          </span>
-          <span className="ml-1 text-xs font-semibold text-muted">
-            {suffix}
-          </span>
-        </span>
-        <button
-          type="button"
-          className="btn btn-secondary btn-icon size-9"
-          onClick={() => onChange(Math.min(max, value + 1))}
-          disabled={value >= max}
-          aria-label={`Tambah ${label}`}
-        >
-          <Plus className="size-4" />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function OptionChip({
-  active,
-  label,
-  onClick,
-}: {
-  active: boolean;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "rounded-full border px-3 py-1.5 text-xs font-bold transition",
-        active
-          ? "border-accent bg-accent text-accent-ink"
-          : "border-line bg-surface-2 text-muted hover:border-accent/60 hover:text-ink",
-      )}
-    >
-      {label}
-    </button>
-  );
-}
-
-function PencilLineIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="size-3.5 text-accent"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="m12 19 7-7 3 3-7 7-3-3Z" />
-      <path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5Z" />
-      <path d="m2 2 7.586 7.586" />
-      <circle cx="11" cy="11" r="2" />
-    </svg>
-  );
-}
-
-function StarIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="size-3.5 text-accent"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2Z" />
-    </svg>
   );
 }

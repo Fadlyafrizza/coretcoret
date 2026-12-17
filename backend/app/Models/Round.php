@@ -16,6 +16,7 @@ class Round extends Model
         'round_number',
         'phase',
         'drawing_ends_at',
+        'drawing_starts_at',
         'current_drawing_id',
         'review_ends_at',
     ];
@@ -27,6 +28,7 @@ class Round extends Model
             'theme_id' => 'integer',
             'round_number' => 'integer',
             'drawing_ends_at' => 'datetime',
+            'drawing_starts_at' => 'datetime',
             'current_drawing_id' => 'integer',
             'review_ends_at' => 'datetime',
             'created_at' => 'datetime',

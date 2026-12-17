@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowRight,
+  Download,
   Home,
   MessageCircle,
   RotateCcw,
@@ -15,7 +16,7 @@ import {
 import type { ResultDrawing } from '../../../shared/api/types'
 import { getApiErrorMessage, getApiErrorStatus } from '../../../shared/api/http'
 import { Avatar } from '../../../shared/components/avatar'
-import { DoodleSquiggle, DoodleStar } from '../../../shared/components/doodles'
+import { DoodleSquiggle, DoodleStar, DoodleUnderline } from '../../../shared/components/doodles'
 import { EmptyState } from '../../../shared/components/empty-state'
 import { Modal } from '../../../shared/components/modal'
 import { SiteHeader } from '../../../shared/components/site-header'
@@ -23,6 +24,7 @@ import { LoadingScreen } from '../../../shared/components/spinner'
 import { usePageTitle } from '../../../shared/hooks/use-page-title'
 import { cn } from '../../../shared/lib/cn'
 import { formatScore, formatTime } from '../../../shared/lib/format'
+import { downloadDrawing } from '../../game/api/game.api'
 import { getRoomResults } from '../../rooms/api/rooms.api'
 import { RoomCode } from '../../rooms/components/room-code'
 import { isSessionMemberOfRoom, usePlayerSession } from '../../session/session.store'
@@ -43,6 +45,8 @@ export function ResultsPage() {
   const isMember = isSessionMemberOfRoom(session, roomCode)
   const [selectedPlayer, setSelectedPlayer] = useState<string | null>(null)
   const [detail, setDetail] = useState<DrawingDetail | null>(null)
+  const [downloading, setDownloading] = useState(false)
+  const [downloadError, setDownloadError] = useState<string | null>(null)
 
   usePageTitle(`Hasil room ${roomCode} — CoretYuk`)
 
@@ -142,6 +146,31 @@ export function ResultsPage() {
     ? results.leaderboard.findIndex((entry) => entry.nickname === myEntry.nickname) + 1
     : null
 
+  async function handleDownload() {
+    if (!detail || downloading) {
+      return
+    }
+
+    setDownloading(true)
+    setDownloadError(null)
+
+    try {
+      const image = await downloadDrawing(detail.drawing.id)
+      const imageUrl = URL.createObjectURL(image)
+      const link = document.createElement('a')
+      link.href = imageUrl
+      link.download = `coretyuk-${roomCode.toLowerCase()}-ronde-${detail.drawing.round_number}.png`
+      document.body.append(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(imageUrl), 1_000)
+    } catch {
+      setDownloadError('Gambar gagal diunduh. Coba lagi.')
+    } finally {
+      setDownloading(false)
+    }
+  }
+
   function handleRematch() {
     if (!results) {
       return
@@ -182,7 +211,10 @@ export function ResultsPage() {
                       Juaranya{' '}
                       <span className="relative inline-block text-accent">
                         {winner.nickname}
-                        <DoodleSquiggle className="absolute -bottom-8 md:-bottom-12 left-0 w-full text-accent/70" />
+                        <DoodleUnderline
+                          preserveAspectRatio="none"
+                          className="pointer-events-none absolute left-0 top-full h-[0.2em] w-full text-accent/70"
+                        />
                       </span>
                       !
                     </>
@@ -406,7 +438,21 @@ export function ResultsPage() {
                 <MessageCircle className="size-3.5 text-accent" />
                 {detail.drawing.comments?.length ?? 0} komentar
               </span>
+              <button
+                type="button"
+                className="btn btn-secondary min-h-11"
+                onClick={() => void handleDownload()}
+                disabled={downloading}
+              >
+                <Download className="size-4" aria-hidden="true" />
+                {downloading ? 'Menyiapkan PNG…' : 'Unduh PNG'}
+              </button>
             </div>
+            {downloadError && (
+              <p role="alert" className="rounded-xl bg-danger/10 px-3 py-2 text-sm font-semibold text-danger">
+                {downloadError}
+              </p>
+            )}
 
             <div>
               <p className="text-sm font-extrabold text-ink">Komentar penonton</p>
@@ -416,6 +462,7 @@ export function ResultsPage() {
                     <li key={comment.id} className="flex items-start gap-2">
                       <Avatar
                         name={comment.player_nickname ?? 'Pemain'}
+                        emoji={comment.player_avatar}
                         size="xs"
                         className="mt-0.5"
                       />

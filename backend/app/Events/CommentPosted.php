@@ -18,6 +18,7 @@ class CommentPosted implements ShouldBroadcast, ShouldDispatchAfterCommit
         public int $commentId,
         public int $drawingId,
         public string $nickname,
+        public ?string $avatar,
         public string $body,
         public string $createdAt,
     ) {}
@@ -45,6 +46,7 @@ class CommentPosted implements ShouldBroadcast, ShouldDispatchAfterCommit
             'comment_id' => $this->commentId,
             'drawing_id' => $this->drawingId,
             'nickname' => $this->nickname,
+            'avatar' => $this->avatar,
             'body' => $this->body,
             'created_at' => $this->createdAt,
         ];

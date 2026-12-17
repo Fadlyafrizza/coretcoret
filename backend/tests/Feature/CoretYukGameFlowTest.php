@@ -9,10 +9,12 @@ use App\Events\RoundFinished;
 use App\Events\RoundStarted;
 use App\Jobs\AdvanceJudgingJob;
 use App\Jobs\EndDrawingPhaseJob;
+use App\Models\Round;
 use App\Models\Theme;
 use App\Services\GameService;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -49,7 +51,10 @@ it('creates a room, plays a round, and returns the completed leaderboard', funct
     expect($roomCode)->toMatch('/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/');
     expect($hostToken)->not->toBeEmpty();
 
-    $firstJoin = $this->postJson("/api/rooms/{$roomCode}/join", ['nickname' => 'Pemain Dua']);
+    $firstJoin = $this->postJson("/api/rooms/{$roomCode}/join", [
+        'nickname' => 'Pemain Dua',
+        'avatar' => '🦊',
+    ]);
     $secondJoin = $this->postJson("/api/rooms/{$roomCode}/join", ['nickname' => 'Pemain Tiga']);
 
     $firstJoin->assertCreated();
@@ -62,9 +67,23 @@ it('creates a room, plays a round, and returns the completed leaderboard', funct
 
     $startResponse->assertCreated()
         ->assertJsonPath('data.phase', 'drawing')
-        ->assertJsonPath('data.theme.title', 'Rumah di atas awan');
+        ->assertJsonPath('data.theme.title', 'Rumah di atas awan')
+        ->assertJsonStructure(['data' => ['drawing_starts_at', 'drawing_ends_at']]);
+
+    $round = Round::query()->findOrFail($startResponse->json('data.id'));
+    expect((int) $round->drawing_starts_at->diffInSeconds($round->drawing_ends_at))->toBe(60);
 
     $roundId = $startResponse->json('data.id');
+    $drawingStartsAt = Carbon::parse($startResponse->json('data.drawing_starts_at'));
+
+    $this->withHeader('X-Player-Token', $hostToken)
+        ->post("/api/rooms/{$roomCode}/drawings", [
+            'image' => UploadedFile::fake()->image('early.png'),
+        ])
+        ->assertConflict();
+
+    $this->assertDatabaseCount('drawings', 0);
+    $this->travelTo($drawingStartsAt);
 
     $this->withHeader('X-Player-Token', $hostToken)
         ->getJson("/api/rooms/{$roomCode}")
@@ -88,6 +107,10 @@ it('creates a room, plays a round, and returns the completed leaderboard', funct
         'image_path' => "drawings/{$roundId}/{$hostPlayerId}.png",
     ]);
 
+    $this->withHeader('X-Player-Token', $hostToken)
+        ->getJson("/api/drawings/{$drawingId}/download")
+        ->assertConflict();
+
     app(GameService::class)->endDrawingPhase($roundId);
 
     $this->assertDatabaseHas('rounds', [
@@ -104,7 +127,8 @@ it('creates a room, plays a round, and returns the completed leaderboard', funct
         ->postJson("/api/drawings/{$drawingId}/comments", ['body' => 'Ide yang kreatif!']);
 
     $commentResponse->assertCreated()
-        ->assertJsonPath('data.body', 'Ide yang kreatif!');
+        ->assertJsonPath('data.body', 'Ide yang kreatif!')
+        ->assertJsonPath('data.player_avatar', '🦊');
 
     $this->withHeader('X-Player-Token', $firstPlayerToken)
         ->postJson("/api/drawings/{$drawingId}/comments", ['body' => 'Komentar kedua'])
@@ -153,17 +177,28 @@ it('creates a room, plays a round, and returns the completed leaderboard', funct
     $results->assertOk()
         ->assertJsonPath('data.leaderboard.0.nickname', 'Host')
         ->assertJsonPath('data.leaderboard.0.total_score', '9.00')
+        ->assertJsonPath('data.leaderboard.0.drawings.0.id', $drawingId)
         ->assertJsonPath('data.leaderboard.0.drawings.0.average_score', '9.00')
-        ->assertJsonPath('data.leaderboard.0.drawings.0.comments.0.body', 'Ide yang kreatif!');
+        ->assertJsonPath('data.leaderboard.0.drawings.0.comments.0.body', 'Ide yang kreatif!')
+        ->assertJsonPath('data.leaderboard.0.drawings.0.comments.0.player_avatar', '🦊');
+
+    $this->withHeader('X-Player-Token', $hostToken)
+        ->get("/api/drawings/{$drawingId}/download")
+        ->assertOk()
+        ->assertHeader('content-type', 'image/png');
 
     Queue::assertPushed(EndDrawingPhaseJob::class, fn (EndDrawingPhaseJob $job): bool => $job->roundId === $roundId);
     Queue::assertPushed(AdvanceJudgingJob::class, fn (AdvanceJudgingJob $job): bool => $job->roundId === $roundId && $job->drawingId === $drawingId);
     Event::assertDispatched(PlayerJoined::class);
-    Event::assertDispatched(RoundStarted::class);
+    Event::assertDispatched(RoundStarted::class, fn (RoundStarted $event): bool => $event->drawingStartsAt === $startResponse->json('data.drawing_starts_at')
+        && $event->broadcastWith()['drawing_starts_at'] === $startResponse->json('data.drawing_starts_at')
+    );
     Event::assertDispatched(RatingSubmitted::class, fn (RatingSubmitted $event): bool => $event->drawingId === $drawingId && $event->ratingsCount === 1
         && $event->broadcastWith() === ['drawing_id' => $drawingId, 'ratings_count' => 1]
     );
-    Event::assertDispatched(CommentPosted::class);
+    Event::assertDispatched(CommentPosted::class, fn (CommentPosted $event): bool => $event->avatar === '🦊'
+        && $event->broadcastWith()['avatar'] === '🦊'
+    );
     Event::assertDispatched(RoundFinished::class);
 });
 

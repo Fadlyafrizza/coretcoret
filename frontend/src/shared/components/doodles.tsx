@@ -1,5 +1,6 @@
 interface DoodleProps {
   className?: string
+  preserveAspectRatio?: string
 }
 
 function doodleClassName(className?: string): string {
@@ -40,12 +41,13 @@ export function DoodleSquiggle({ className }: DoodleProps) {
   )
 }
 
-export function DoodleUnderline({ className }: DoodleProps) {
+export function DoodleUnderline({ className, preserveAspectRatio }: DoodleProps) {
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 300 26"
       className={doodleClassName(className)}
+      preserveAspectRatio={preserveAspectRatio}
       fill="none"
       stroke="currentColor"
       strokeWidth="7"

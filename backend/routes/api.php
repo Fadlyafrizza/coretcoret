@@ -32,6 +32,10 @@ Route::middleware(EnsurePlayer::class)->group(function (): void {
         RoomController::class,
         'results',
     ])->name('rooms.results');
+    Route::get('/drawings/{drawing}/download', [
+        GameController::class,
+        'downloadDrawing',
+    ])->name('drawings.download');
     Route::post('/drawings/{drawing}/ratings', [
         GameController::class,
         'submitRating',

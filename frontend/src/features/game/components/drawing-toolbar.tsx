@@ -1,28 +1,42 @@
-import { useEffect, useRef, useState } from 'react'
-import { Check, Eraser, Palette, Redo2, Trash2, Undo2 } from 'lucide-react'
-import { Wheel } from '@uiw/react-color'
+import {
+  Check,
+  Circle,
+  Eraser,
+  Highlighter,
+  Minus,
+  PaintBucket,
+  Paintbrush,
+  Pencil,
+  Redo2,
+  Square,
+  Trash2,
+  Undo2,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { cn } from '../../../shared/lib/cn'
 import { useDrawingStore } from '../../../shared/hooks/canvas-store'
-
-const palette = [
-  '#20231f',
-  '#5b5f57',
-  '#b84a32',
-  '#e2725b',
-  '#e4b64b',
-  '#7a9e3b',
-  '#2f7d6d',
-  '#3b6ea8',
-  '#7b5ea7',
-  '#c2557a',
-  '#8a5a3b',
-  '#fffdf7',
-]
+import type { DrawingTool } from '../../../shared/hooks/canvas-store'
 
 const brushSizes = [
-  { value: 4, label: 'Tipis' },
-  { value: 10, label: 'Sedang' },
-  { value: 22, label: 'Tebal' },
+  { value: 4, label: 'Tipis', key: '1' },
+  { value: 10, label: 'Sedang', key: '2' },
+  { value: 22, label: 'Tebal', key: '3' },
+]
+
+const toolOptions: {
+  tool: DrawingTool
+  label: string
+  shortcut: string
+  icon: LucideIcon
+}[] = [
+  { tool: 'pencil', label: 'Pensil', shortcut: 'P', icon: Pencil },
+  { tool: 'marker', label: 'Marker', shortcut: 'M', icon: Paintbrush },
+  { tool: 'highlighter', label: 'Highlighter', shortcut: 'H', icon: Highlighter },
+  { tool: 'fill', label: 'Isi warna', shortcut: 'G', icon: PaintBucket },
+  { tool: 'line', label: 'Garis', shortcut: 'L', icon: Minus },
+  { tool: 'rectangle', label: 'Persegi', shortcut: 'R', icon: Square },
+  { tool: 'circle', label: 'Lingkaran', shortcut: 'C', icon: Circle },
+  { tool: 'eraser', label: 'Penghapus', shortcut: 'E', icon: Eraser },
 ]
 
 interface DrawingToolbarProps {
@@ -44,178 +58,145 @@ export function DrawingToolbar({
   const strokes = useDrawingStore((state) => state.strokes)
   const past = useDrawingStore((state) => state.past)
   const future = useDrawingStore((state) => state.future)
-  const setColor = useDrawingStore((state) => state.setColor)
   const setBrushSize = useDrawingStore((state) => state.setBrushSize)
   const setActiveTool = useDrawingStore((state) => state.setActiveTool)
   const undo = useDrawingStore((state) => state.undo)
   const redo = useDrawingStore((state) => state.redo)
   const clear = useDrawingStore((state) => state.clear)
-  const [wheelOpen, setWheelOpen] = useState(false)
-  const wheelRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    if (!wheelOpen) {
-      return
-    }
-
-    function handlePointerDown(event: PointerEvent) {
-      if (!wheelRef.current?.contains(event.target as Node)) {
-        setWheelOpen(false)
-      }
-    }
-
-    document.addEventListener('pointerdown', handlePointerDown)
-
-    return () => document.removeEventListener('pointerdown', handlePointerDown)
-  }, [wheelOpen])
+  const strokePreviewWidth = Math.max(2, Math.min(9, brushSize / 2.5))
+  const strokePreviewOpacity = activeTool === 'highlighter' ? 0.35 : activeTool === 'pencil' ? 0.72 : 1
+  const strokePreviewDash = activeTool === 'pencil' ? '3 2' : undefined
 
   return (
-    <div className="card flex flex-wrap items-center gap-2 p-2.5 sm:p-3">
-      <div className="flex max-w-[220px] flex-wrap items-center gap-1.5">
-        {palette.map((swatch) => {
-          const selected = color.toLowerCase() === swatch.toLowerCase()
+    <div className="card flex min-w-0 items-center gap-1.5 p-4">
+      <div className="scrollbar-thin flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-px">
+        <div
+          className="flex items-center gap-1"
+          role="group"
+          aria-label="Pilih alat gambar"
+        >
+          {toolOptions.map(({ tool, label, shortcut, icon: Icon }) => {
+            const selected = activeTool === tool
 
-          return (
+            return (
+              <button
+                key={tool}
+                type="button"
+                className={cn(
+                  'btn btn-icon size-11 shrink-0 border',
+                  selected
+                    ? 'border-accent bg-accent text-accent-ink'
+                    : 'border-line bg-surface-2 text-ink hover:border-accent/60',
+                )}
+                aria-label={`${label} (${shortcut})`}
+                aria-pressed={selected}
+                title={`${label} (${shortcut})`}
+                disabled={disabled}
+                onClick={() => setActiveTool(tool)}
+              >
+                <Icon className="size-4" aria-hidden="true" />
+              </button>
+            )
+          })}
+        </div>
+
+        <span aria-hidden="true" className="h-7 w-px shrink-0 bg-line" />
+
+        <div
+          className="flex items-center gap-1"
+          role="group"
+          aria-label="Ketebalan garis"
+        >
+          {brushSizes.map((size) => (
             <button
-              key={swatch}
+              key={size.value}
               type="button"
-              aria-label={`Warna ${swatch}`}
-              aria-pressed={selected}
+              aria-label={`Ketebalan ${size.label.toLowerCase()} (${size.key})`}
+              aria-pressed={brushSize === size.value}
+              title={`${size.label} (${size.key})`}
               disabled={disabled}
-              onClick={() => setColor(swatch)}
+              onClick={() => setBrushSize(size.value)}
               className={cn(
-                'size-6 rounded-full border border-black/15 transition hover:scale-110',
-                selected && 'ring-2 ring-accent ring-offset-1 ring-offset-surface',
+                'grid size-11 shrink-0 place-items-center rounded-xl border transition',
+                brushSize === size.value
+                  ? 'border-accent bg-accent/15'
+                  : 'border-line bg-surface-2 hover:border-accent/60',
               )}
-              style={{ backgroundColor: swatch }}
-            />
-          )
-        })}
-      </div>
+            >
+              <span
+                className="rounded-full bg-ink"
+                style={{
+                  width: Math.max(4, size.value / 2.2),
+                  height: Math.max(4, size.value / 2.2),
+                }}
+                aria-hidden="true"
+              />
+            </button>
+          ))}
+        </div>
 
-      <span className="mx-1 hidden h-7 w-px bg-line sm:block" aria-hidden="true" />
+        <span aria-hidden="true" className="h-7 w-px shrink-0 bg-line" />
 
-      <div ref={wheelRef} className="relative">
-        <button
-          type="button"
-          className="btn btn-secondary btn-icon size-9"
-          aria-label="Pilih warna lain"
-          aria-expanded={wheelOpen}
-          disabled={disabled}
-          onClick={() => setWheelOpen((current) => !current)}
-        >
-          <span className="relative">
-            <Palette className="size-4" />
-            <span
-              className="absolute -bottom-1 -right-1 size-2.5 rounded-full border border-surface"
-              style={{ backgroundColor: color }}
-            />
-          </span>
-        </button>
-
-        {wheelOpen && (
-          <div className="card absolute bottom-[calc(100%+10px)] left-1/2 z-30 w-auto -translate-x-1/2 p-3">
-            <Wheel
-              color={color}
-              width={180}
-              onChange={(nextColor) => setColor(nextColor.hex)}
-            />
-            <p className="mt-2 text-center font-mono text-xs font-bold uppercase text-muted">
-              {color}
-            </p>
-          </div>
-        )}
-      </div>
-
-      <div className="flex items-center gap-1">
-        {brushSizes.map((size) => (
+        <div className="flex shrink-0 items-center gap-1">
           <button
-            key={size.value}
             type="button"
-            aria-label={`Kuas ${size.label}`}
-            aria-pressed={brushSize === size.value}
-            disabled={disabled}
-            onClick={() => setBrushSize(size.value)}
-            className={cn(
-              'grid size-9 place-items-center rounded-xl border transition',
-              brushSize === size.value
-                ? 'border-accent bg-accent/15'
-                : 'border-line bg-surface-2 hover:border-accent/60',
-            )}
+            className="btn btn-secondary btn-icon size-11"
+            aria-label="Undo (Ctrl+Z)"
+            title="Undo (Ctrl+Z)"
+            disabled={disabled || past.length === 0}
+            onClick={undo}
           >
-            <span
-              className="rounded-full bg-ink"
-              style={{ width: Math.max(4, size.value / 2.2), height: Math.max(4, size.value / 2.2) }}
-            />
+            <Undo2 className="size-4" aria-hidden="true" />
           </button>
-        ))}
+          <button
+            type="button"
+            className="btn btn-secondary btn-icon size-11"
+            aria-label="Redo (Ctrl+Shift+Z)"
+            title="Redo (Ctrl+Shift+Z)"
+            disabled={disabled || future.length === 0}
+            onClick={redo}
+          >
+            <Redo2 className="size-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary btn-icon size-11"
+            aria-label="Hapus semua coretan"
+            title="Hapus semua coretan"
+            disabled={disabled || strokes.length === 0}
+            onClick={clear}
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div
+          className="flex min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 px-1"
+          aria-hidden="true"
+        >
+          <svg viewBox="0 0 44 20" className="h-5 w-11">
+            <path
+              d="M3 13 C10 4, 17 17, 24 9 S36 6, 41 10"
+              fill="none"
+              stroke={color}
+              strokeWidth={strokePreviewWidth}
+              strokeLinecap={activeTool === 'marker' ? 'square' : 'round'}
+              strokeDasharray={strokePreviewDash}
+              opacity={strokePreviewOpacity}
+            />
+          </svg>
+        </div>
       </div>
 
       <button
         type="button"
-        className={cn(
-          'btn btn-icon size-9 border',
-          activeTool === 'eraser'
-            ? 'border-accent bg-accent text-accent-ink'
-            : 'border-line bg-surface-2 text-ink',
-        )}
-        aria-label="Penghapus"
-        aria-pressed={activeTool === 'eraser'}
-        disabled={disabled}
-        onClick={() => setActiveTool(activeTool === 'eraser' ? 'brush' : 'eraser')}
-      >
-        <Eraser className="size-4" />
-      </button>
-
-      <span className="mx-1 hidden h-7 w-px bg-line sm:block" aria-hidden="true" />
-
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          className="btn btn-secondary btn-icon size-9"
-          aria-label="Undo"
-          disabled={disabled || past.length === 0}
-          onClick={undo}
-        >
-          <Undo2 className="size-4" />
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary btn-icon size-9"
-          aria-label="Redo"
-          disabled={disabled || future.length === 0}
-          onClick={redo}
-        >
-          <Redo2 className="size-4" />
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary btn-icon size-9"
-          aria-label="Hapus semua coretan"
-          disabled={disabled || strokes.length === 0}
-          onClick={clear}
-        >
-          <Trash2 className="size-4" />
-        </button>
-      </div>
-
-      <button
-        type="button"
-        className="btn btn-primary ml-auto w-full sm:w-auto"
+        className="btn btn-primary min-h-11 shrink-0"
         onClick={onDone}
         disabled={disabled || submitted || !canSubmit}
       >
-        {submitted ? (
-          <>
-            <Check className="size-4" />
-            Terkirim
-          </>
-        ) : (
-          <>
-            <Check className="size-4" />
-            Selesai
-          </>
-        )}
+        <Check className="size-4" aria-hidden="true" />
+        {submitted ? 'Terkirim' : 'Selesai'}
       </button>
     </div>
   )

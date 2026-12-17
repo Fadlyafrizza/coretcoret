@@ -35,6 +35,7 @@ export interface RoundState {
   round_number: number
   phase: RoundPhase
   theme: Theme | null
+  drawing_starts_at: string | null
   drawing_ends_at: string | null
   judging_ends_at: string | null
   drawings_count: number
@@ -77,6 +78,7 @@ export interface Comment {
   id: number
   body: string
   player_nickname?: string
+  player_avatar?: string | null
   created_at: string
 }
 
@@ -84,11 +86,13 @@ export interface LiveCommentEvent {
   comment_id: number
   drawing_id: number
   nickname: string
+  avatar: string | null
   body: string
   created_at: string
 }
 
 export interface ResultDrawing {
+  id: number
   round_number: number
   theme: string
   image_url: string

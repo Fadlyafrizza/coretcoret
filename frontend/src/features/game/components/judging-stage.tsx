@@ -13,6 +13,7 @@ import { Modal } from '../../../shared/components/modal'
 import { getApiErrorMessage, getApiErrorStatus } from '../../../shared/api/http'
 import { postComment, submitRating } from '../api/game.api'
 import { CommentPanel } from './comment-panel'
+import { JudgingTimer } from './judging-timer'
 import { RatingScale } from './rating-scale'
 
 interface JudgingStageProps {
@@ -79,6 +80,7 @@ export function JudgingStage({
             comment_id: comment.id,
             drawing_id: drawing.id,
             nickname: comment.player_nickname ?? 'Kamu',
+            avatar: comment.player_avatar ?? null,
             body: comment.body,
             created_at: comment.created_at,
           },
@@ -136,6 +138,10 @@ export function JudgingStage({
             <Users className="size-3.5 text-accent" />
             {drawing.ratings_count}/{Math.max(eligibleCount, drawing.ratings_count)} penilaian
           </span>
+        </div>
+
+        <div className="px-1 pb-3">
+          <JudgingTimer target={round.judging_ends_at} total={room.judge_time} />
         </div>
 
         <div className="sketch-frame relative mx-auto w-fit max-w-full overflow-hidden rounded-[20px] border border-line bg-canvas p-1.5">

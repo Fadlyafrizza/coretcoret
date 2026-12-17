@@ -22,6 +22,14 @@ export async function submitRating(drawingId: number, score: number): Promise<Ra
   return response.data.data
 }
 
+export async function downloadDrawing(drawingId: number): Promise<Blob> {
+  const response = await apiClient.get<Blob>(`/drawings/${drawingId}/download`, {
+    responseType: 'blob',
+  })
+
+  return response.data
+}
+
 export async function postComment(drawingId: number, body: string): Promise<Comment> {
   const response = await apiClient.post<ApiEnvelope<Comment>>(
     `/drawings/${drawingId}/comments`,

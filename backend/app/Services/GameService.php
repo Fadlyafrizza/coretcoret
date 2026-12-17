@@ -32,6 +32,8 @@ use Throwable;
 
 class GameService
 {
+    private const ROUND_PREPARATION_SECONDS = 3;
+
     public function startGame(string $code, Player $player): Round
     {
         return DB::transaction(function () use ($code, $player): Round {
@@ -122,6 +124,10 @@ class GameService
 
                 if ($round === null || $round->phase !== 'drawing') {
                     throw new ConflictHttpException('Saat ini bukan fase menggambar.');
+                }
+
+                if ($round->drawing_starts_at !== null && now()->isBefore($round->drawing_starts_at)) {
+                    throw new ConflictHttpException('Waktu menggambar belum dimulai.');
                 }
 
                 if ($round->drawing_ends_at === null || now()->greaterThan($round->drawing_ends_at->copy()->addSeconds(5))) {
@@ -298,6 +304,7 @@ class GameService
                 $comment->id,
                 $drawing->id,
                 $commenter->nickname,
+                $commenter->avatar,
                 $comment->body,
                 $comment->created_at?->toIso8601String() ?? now()->toIso8601String(),
             );
@@ -561,12 +568,14 @@ class GameService
 
     private function beginRound(Room $room, Theme $theme, int $roundNumber): Round
     {
-        $drawingEndsAt = now()->addSeconds($room->draw_time);
+        $drawingStartsAt = now()->addSeconds(self::ROUND_PREPARATION_SECONDS);
+        $drawingEndsAt = $drawingStartsAt->copy()->addSeconds($room->draw_time);
 
         $round = $room->rounds()->create([
             'theme_id' => $theme->id,
             'round_number' => $roundNumber,
             'phase' => 'drawing',
+            'drawing_starts_at' => $drawingStartsAt,
             'drawing_ends_at' => $drawingEndsAt,
             'current_drawing_id' => null,
             'review_ends_at' => null,
@@ -584,6 +593,7 @@ class GameService
             $theme->id,
             $theme->title,
             $theme->category,
+            $drawingStartsAt->toIso8601String(),
             $drawingEndsAt->toIso8601String(),
         );
 

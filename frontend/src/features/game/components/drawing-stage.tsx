@@ -12,7 +12,14 @@ import { getApiErrorMessage, getApiErrorStatus } from '../../../shared/api/http'
 import { cn } from '../../../shared/lib/cn'
 import { canvasToUploadFile } from '../../../shared/lib/image'
 import { submitDrawing } from '../api/game.api'
+import { roundPreparationSeconds, readyMessageDuration } from '../../../shared/lib/round-timing'
 import { DrawingToolbar } from './drawing-toolbar'
+import { DrawingPalette } from './drawing-palette'
+import { CheckBadge } from './check-badge'
+import { TimerBar } from '../../../shared/components/timer-bar'
+import { useDrawingShortcuts } from '../../../shared/hooks/use-drawing-shortcuts'
+
+function keepCountdownOpen(): void {}
 
 interface DrawingStageProps {
   room: Room
@@ -29,9 +36,15 @@ export function DrawingStage({ room, round, code, playerId }: DrawingStageProps)
   const [submitted, setSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [readyMessage, setReadyMessage] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const strokeCount = useDrawingStore((state) => state.strokes.length)
+  const preparation = useCountdown(round.drawing_starts_at, roundPreparationSeconds)
   const countdown = useCountdown(round.drawing_ends_at, room.draw_time)
+  const isPreparing = Boolean(round.drawing_starts_at) && !preparation.expired
+  const drawingDisabled = submitted || submitting || isPreparing
+
+  useDrawingShortcuts(canvasRef, !drawingDisabled)
   const players = room.players ?? []
   const connectedCount = players.filter((player) => player.is_connected).length
   const hasStrokes = strokeCount > 0
@@ -39,7 +52,7 @@ export function DrawingStage({ room, round, code, playerId }: DrawingStageProps)
   const progress = progressTotal > 0 ? Math.min(round.drawings_count / progressTotal, 1) : 0
 
   async function submitSnapshot() {
-    if (submitted || submittingRef.current) {
+    if (submitted || submittingRef.current || isPreparing) {
       return
     }
 
@@ -75,6 +88,26 @@ export function DrawingStage({ room, round, code, playerId }: DrawingStageProps)
   }
 
   useEffect(() => {
+    const startsAt = round.drawing_starts_at ? Date.parse(round.drawing_starts_at) : Number.NaN
+    const delay = startsAt - Date.now()
+
+    if (!Number.isFinite(startsAt) || delay <= 0) {
+      return
+    }
+
+    const readyTimer = window.setTimeout(() => setReadyMessage(true), delay)
+    const hideTimer = window.setTimeout(
+      () => setReadyMessage(false),
+      delay + readyMessageDuration,
+    )
+
+    return () => {
+      window.clearTimeout(readyTimer)
+      window.clearTimeout(hideTimer)
+    }
+  }, [round.drawing_starts_at])
+
+  useEffect(() => {
     submitRef.current = () => {
       if (!submitted) {
         void submitSnapshot()
@@ -101,66 +134,83 @@ export function DrawingStage({ room, round, code, playerId }: DrawingStageProps)
   }, [round.drawing_ends_at, strokeCount, submitted])
 
   return (
-    <div className="grid items-start gap-4 lg:mx-auto lg:w-full lg:max-w-[calc(133.333dvh_-_4rem)] lg:grid-cols-[minmax(0,1fr)_290px]">
-      <section>
-        <div className="relative">
-          <span className="tape -top-2 left-8 -rotate-6" />
-          <span className="tape -bottom-2 right-8 rotate-3" />
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:mx-auto lg:w-full lg:max-w-[calc(133.333dvh-4rem)] lg:grid-cols-[minmax(0,1fr)_290px]">
+      <section className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[104px_minmax(0,1fr)] lg:items-start lg:gap-4">
+        <DrawingPalette disabled={drawingDisabled} />
 
-          <div className="sketch-frame relative overflow-hidden border border-line bg-canvas">
-            <DrawingCanvas canvasRef={canvasRef} disabled={submitted || submitting} />
+        <div className="min-w-0">
+          <div className="relative">
+            <span className="tape -top-2 left-8 -rotate-6 hidden lg:block" />
+            <span className="tape -bottom-2 right-8 rotate-3 hidden lg:block" />
 
-            {!hasStrokes && !submitted && (
-              <div className="pointer-events-none absolute inset-0 grid place-items-center p-6">
-                <div className="rounded-3xl border-2 border-dashed border-ink/15 px-6 py-5 text-center">
-                  <p className="font-display text-xl font-extrabold text-ink/45">
-                    Coret idemu di sini
+            <div className="sketch-frame relative overflow-hidden border border-line bg-canvas p-1.5">
+              <DrawingCanvas canvasRef={canvasRef} disabled={drawingDisabled} />
+
+              {!hasStrokes && !submitted && (
+                <div className="pointer-events-none absolute inset-0 grid place-items-center p-6">
+                  <div className="rounded-3xl border-2 border-dashed border-ink/15 px-6 py-5 text-center">
+                    <p className="font-display text-xl font-extrabold text-ink/45">
+                      Coret idemu di sini
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {readyMessage && !isPreparing && (
+                <div
+                  role="status"
+                  className="pointer-events-none absolute inset-0 grid place-items-center"
+                >
+                  <p className="rounded-xl bg-accent px-7 py-4 font-display text-4xl font-extrabold text-accent-ink shadow-sm sm:text-5xl">
+                    MULAI!
                   </p>
                 </div>
-              </div>
-            )}
+              )}
 
-            {submitted && (
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-[#20231f]/80 px-4 py-3 text-sm font-bold text-[#f4f4ed] backdrop-blur-sm">
-                <CheckBadge />
-                Gambar terkirim. Menunggu pemain lain…
-              </div>
-            )}
-
-            {submitting && !submitted && (
-              <div className="pointer-events-none absolute inset-0 grid place-items-center bg-canvas/70 backdrop-blur-[2px]">
-                <div className="flex items-center gap-2 rounded-full bg-surface px-4 py-2 text-sm font-bold text-ink shadow-lg">
-                  <Spinner className="size-4 text-accent" />
-                  Mengirim gambar…
+              {submitted && (
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-[#20231f]/80 px-4 py-3 text-sm font-bold text-[#f4f4ed] backdrop-blur-sm">
+                  <CheckBadge />
+                  Gambar terkirim. Menunggu pemain lain…
                 </div>
-              </div>
+              )}
+
+              {submitting && !submitted && (
+                <div className="pointer-events-none absolute inset-0 grid place-items-center bg-canvas/70 backdrop-blur-[2px]">
+                  <div className="flex items-center gap-2 rounded-full bg-surface px-4 py-2 text-sm font-bold text-ink shadow-lg">
+                    <Spinner className="size-4 text-accent" />
+                    Mengirim gambar…
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-3">
+            <DrawingToolbar
+              onDone={() => setConfirmOpen(true)}
+              submitted={submitted}
+              disabled={drawingDisabled}
+              canSubmit={hasStrokes && !submitted && !isPreparing}
+            />
+          </div>
+
+          {error && (
+            <div className="mt-3">
+              <ErrorNotice message={error} />
+            </div>
+          )}
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-on-bg-muted">
+            {countdown.expired && !submitted && (
+              <span className="rounded-full bg-danger px-2 py-0.5 text-[0.68rem] font-extrabold text-danger-ink">
+                Waktu habis
+              </span>
             )}
           </div>
-        </div>
-
-        <div className="mt-3">
-          <DrawingToolbar
-            onDone={() => setConfirmOpen(true)}
-            submitted={submitted}
-            disabled={submitted || submitting}
-            canSubmit={hasStrokes && !submitted}
-          />
-        </div>
-
-        {error && (
-          <div className="mt-3">
-            <ErrorNotice message={error} />
-          </div>
-        )}
-
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-on-bg-muted">
-          {countdown.expired && !submitted && (
-            <span className="font-bold text-danger">Waktu habis</span>
-          )}
         </div>
       </section>
 
-      <aside className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+      <aside className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-1">
         <div className="card p-5">
           <p className="eyebrow">Progres</p>
           <div className="mt-2 flex items-end justify-between gap-3">
@@ -176,10 +226,6 @@ export function DrawingStage({ room, round, code, playerId }: DrawingStageProps)
               style={{ width: `${progress * 100}%` }}
             />
           </div>
-          <p className="mt-3 text-xs leading-relaxed text-muted">
-            Semua pemain mendapat tema yang sama. Setelah waktu habis, semua gambar dinilai
-            bergiliran.
-          </p>
         </div>
 
         <div className="card p-5">
@@ -230,13 +276,34 @@ export function DrawingStage({ room, round, code, playerId }: DrawingStageProps)
           <p className="mt-2 font-display text-xl font-extrabold leading-tight">
             {round.theme?.title ?? 'Tema misterius'}
           </p>
-          <p className="mt-2 text-xs leading-relaxed text-muted">
-            Gambar apa pun yang menurutmu paling lucu. Tidak ada jawaban yang salah — yang penting
-            tetap menghibur.
-          </p>
+          <div className='sm:block hidden'>
+            {!isPreparing && <TimerBar target={round.drawing_ends_at} total={room.draw_time} />}
+
+          </div>
           <div className="halftone absolute -bottom-4 -right-4 size-24 rounded-full opacity-50" />
         </div>
       </aside>
+
+      <Modal
+        open={isPreparing}
+        onClose={keepCountdownOpen}
+        title={`Tema ronde ${round.round_number}`}
+        description=""
+        dismissible={false}
+        className="max-w-md text-center"
+      >
+        <p className="font-display text-3xl font-extrabold leading-tight text-ink sm:text-4xl">
+          {round.theme?.title ?? 'Tema misterius'}
+        </p>
+        <p className="mt-5 text-sm font-bold text-muted">Mulai dalam</p>
+        <p
+          aria-live="assertive"
+          aria-atomic="true"
+          className="mt-1 inline-grid min-w-20 place-items-center rounded-lg bg-accent px-5 py-1 font-display text-6xl font-extrabold tabular-nums text-accent-ink sm:text-7xl"
+        >
+          {preparation.seconds}
+        </p>
+      </Modal>
 
       <Modal
         open={confirmOpen}
@@ -264,15 +331,5 @@ export function DrawingStage({ room, round, code, playerId }: DrawingStageProps)
         </div>
       </Modal>
     </div>
-  )
-}
-
-function CheckBadge() {
-  return (
-    <span className="grid size-5 place-items-center rounded-full bg-[#c7f36b] text-[#20231f]">
-      <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="3">
-        <path d="m5 12 4 4L19 6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </span>
   )
 }

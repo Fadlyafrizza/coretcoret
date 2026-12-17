@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import type { ClipboardEvent, FormEvent, KeyboardEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, PencilLine } from "lucide-react";
 import gsap from "gsap";
 import { SiteHeader } from "../../../shared/components/site-header";
 import { Avatar } from "../../../shared/components/avatar";
 import {
+  DoodleArrow,
   DoodleDots,
   DoodleSpiral,
+  DoodleSquiggle,
   DoodleStar,
   DoodleUnderline,
 } from "../../../shared/components/doodles";
@@ -15,14 +17,15 @@ import { usePageTitle } from "../../../shared/hooks/use-page-title";
 import { usePlayerSession } from "../../session/session.store";
 
 const roomCodePattern = /[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]/g;
-
+const roomCodeLength = 6;
 
 export function HomePage() {
   usePageTitle("CoretYuk — Coret bareng, ketawa bareng");
 
   const navigate = useNavigate();
   const heroRef = useRef<HTMLDivElement>(null);
-  const [roomCode, setRoomCode] = useState("");
+  const [roomCode, setRoomCode] = useState<string[]>(Array(roomCodeLength).fill(""));
+  const roomCodeInputs = useRef<(HTMLInputElement | null)[]>([]);
   const session = usePlayerSession();
 
   useEffect(() => {
@@ -38,27 +41,77 @@ export function HomePage() {
         stagger: 0.08,
         ease: "power3.out",
       });
-      // gsap.from("[data-hero-card]", {
-      //   y: 24,
-      //   opacity: 0,
-      //   rotate: 8,
-      //   duration: 0.8,
-      //   delay: 0.15,
-      //   ease: "power3.out",
-      // });
+      gsap.from("[data-hero-card]", {
+        y: 24,
+        opacity: 0,
+        rotate: 8,
+        duration: 0.8,
+        delay: 0.15,
+        ease: "power3.out",
+      });
     }, heroRef);
 
     return () => context.revert();
   }, []);
 
-  const canJoin = roomCode.length === 6;
+  const canJoin = roomCode.every(Boolean);
   const canResume = Boolean(session.playerToken && session.roomCode);
+
+  function updateRoomCode(index: number, value: string) {
+    const characters = value.toUpperCase().match(roomCodePattern) ?? [];
+    const nextRoomCode = [...roomCode];
+
+    characters.slice(0, roomCodeLength - index).forEach((character, offset) => {
+      nextRoomCode[index + offset] = character;
+    });
+
+    setRoomCode(nextRoomCode);
+
+    if (characters.length > 0) {
+      const nextIndex = Math.min(index + characters.length, roomCodeLength - 1);
+      roomCodeInputs.current[nextIndex]?.focus();
+    }
+  }
+
+  function handleRoomCodeChange(index: number, value: string) {
+    if (!value) {
+      const nextRoomCode = [...roomCode];
+      nextRoomCode[index] = "";
+      setRoomCode(nextRoomCode);
+      return;
+    }
+
+    updateRoomCode(index, value);
+  }
+
+  function handleRoomCodePaste(
+    index: number,
+    event: ClipboardEvent<HTMLInputElement>,
+  ) {
+    event.preventDefault();
+    updateRoomCode(index, event.clipboardData.getData("text"));
+  }
+
+  function handleRoomCodeKeyDown(
+    index: number,
+    event: KeyboardEvent<HTMLInputElement>,
+  ) {
+    if (event.key === "ArrowLeft" && index > 0) {
+      event.preventDefault();
+      roomCodeInputs.current[index - 1]?.focus();
+    } else if (event.key === "ArrowRight" && index < roomCodeLength - 1) {
+      event.preventDefault();
+      roomCodeInputs.current[index + 1]?.focus();
+    } else if (event.key === "Backspace" && !roomCode[index] && index > 0) {
+      roomCodeInputs.current[index - 1]?.focus();
+    }
+  }
 
   function handleJoin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (canJoin) {
-      navigate(`/rooms/${roomCode}`);
+      navigate(`/rooms/${roomCode.join("")}`);
     }
   }
 
@@ -78,11 +131,11 @@ export function HomePage() {
 
         <main
           ref={heroRef}
-          // className="mx-auto grid w-full max-w-7xl gap-14 px-5 pb-20 pt-8 sm:px-8 lg:grid-cols-[1.03fr_0.97fr] lg:items-center lg:gap-10 lg:pt-12"
-          className="mx-auto \ w-full max-w-7xl gap-14 px-5 pb-20 pt-8 sm:px-8  lg:items-center lg:gap-10 lg:pt-12"
+          className="mx-auto grid w-full max-w-7xl gap-14 px-5 pb-20 pt-8 sm:px-8 lg:grid-cols-[1.03fr_0.97fr] lg:items-center lg:gap-10 lg:pt-12"
+          // className="mx-auto \ w-full max-w-7xl gap-14 px-5 pb-20 pt-8 sm:px-8  lg:items-center lg:gap-10 lg:pt-12"
         >
           <section className="max-w-2xl">
-            <p data-hero-reveal className="eyebrow text-accent">
+            <p data-hero-reveal className="eyebrow text-accent text-2xl">
               Game gambar multiplayer
             </p>
             <h1
@@ -96,12 +149,6 @@ export function HomePage() {
                 <DoodleUnderline className="absolute -bottom-3 left-0 w-full text-accent/80" />
               </span>
             </h1>
-
-            <p data-hero-reveal className="mt-7 max-w-lg text-base leading-relaxed text-on-bg-muted sm:text-lg">
-              {/*Satu tema, semua menggambar, lalu saling nilai. Tanpa install,
-              tanpa akun — cukup kode room dan teman-temanmu.*/}
-            </p>
-
             <div
               data-hero-reveal
               className="mt-8 flex flex-wrap items-center gap-3"
@@ -115,30 +162,41 @@ export function HomePage() {
             <form
               data-hero-reveal
               onSubmit={handleJoin}
-              className="sketch-frame z-50 mt-8 w-full max-w-xl rounded-lg  p-4"
+              className="card z-50 mt-8 w-full max-w-xl rounded-lg p-4"
             >
-              <div className="flex flex-col gap-6 sm:flex-row">
-                <input
-                  id="room-code"
-                  value={roomCode}
-                  onChange={(event) =>
-                    setRoomCode(
-                      event.target.value
-                        .toUpperCase()
-                        .match(roomCodePattern)
-                        ?.join("") ?? "",
-                    )
-                  }
-                  placeholder="KODE ROOM"
-                  autoComplete="off"
-                  spellCheck={false}
-                  inputMode="text"
-                  maxLength={6}
-                  className="field h-12 flex-1 rounded-lg border-on-bg/20 font-mono text-base font-bold uppercase tracking-[0.28em] text-ink placeholder:tracking-[0.18em] placeholder:text-muted/60"
-                />
+              <div className="flex flex-col items-center gap-6 sm:flex-row">
+                <fieldset className="min-w-0 flex-1">
+                  <legend className="mb-2 font-display text-lg font-bold text-ink">
+                    Kode room
+                  </legend>
+                  <div className="grid grid-cols-6 gap-2">
+                    {roomCode.map((character, index) => (
+                      <input
+                        key={index}
+                        ref={(element) => {
+                          roomCodeInputs.current[index] = element;
+                        }}
+                        value={character}
+                        onChange={(event) =>
+                          handleRoomCodeChange(index, event.currentTarget.value)
+                        }
+                        onKeyDown={(event) => handleRoomCodeKeyDown(index, event)}
+                        onPaste={(event) => handleRoomCodePaste(index, event)}
+                        aria-label={`Karakter ${index + 1} dari ${roomCodeLength}`}
+                        aria-describedby="room-code-help"
+                        autoComplete={index === 0 ? "one-time-code" : "off"}
+                        autoCapitalize="characters"
+                        spellCheck={false}
+                        inputMode="text"
+                        maxLength={roomCodeLength}
+                        className="field h-14 min-w-0 rounded-lg px-0 text-center font-mono text-xl font-bold uppercase text-ink"
+                      />
+                    ))}
+                  </div>
+                </fieldset>
                 <button
                   type="submit"
-                  className="btn btn-secondary h-12 px-6"
+                  className="btn btn-secondary h-12 px-6 mt-0 sm:mt-9"
                   disabled={!canJoin}
                 >
                   Gabung
@@ -169,7 +227,7 @@ export function HomePage() {
             )}
           </section>
 
-          {/*<section className="relative mx-auto w-full max-w-[540px] px-3 sm:px-6 lg:px-0">
+          <section className="relative mx-auto w-full max-w-[540px] px-3 sm:px-6 lg:px-0">
             <DoodleArrow className="absolute -left-3 -top-10 z-10 size-24 rotate-12 text-accent/60 sm:-left-8" />
             <DoodleSquiggle className="absolute -top-6 right-0 w-40 text-on-bg/25" />
 
@@ -180,25 +238,24 @@ export function HomePage() {
               <span className="tape -top-3 left-10 -rotate-6" />
               <div className="flex items-center justify-between gap-3 px-1">
                 <div>
-                  <p className="eyebrow">Room</p>
+                  <p className="eyebrow text-lg">Room</p>
                   <p className="mt-0.5 font-mono text-lg font-extrabold tracking-[0.18em]">
-                    7KQ2M9
+                    7KQ2XX
                   </p>
                 </div>
                 <span className="chip">
-                  <span className="size-1.5 rounded-full bg-success" />
-                  Menunggu host
+                  By Flaren
                 </span>
               </div>
 
-              <div className="sketch-frame relative mt-4 overflow-hidden rounded-[22px] border border-line bg-canvas p-3">
+              <div className="relative mt-4 overflow-hidden rounded-[22px] border border-line bg-canvas p-3">
                 <div
                   className="dot-grid absolute inset-0 opacity-40"
                   aria-hidden="true"
                 />
                 <svg
                   viewBox="0 0 420 280"
-                  className="filter-pencil relative w-full text-ink"
+                  className="filter-pencil relative w-full text-[#20231f]"
                   role="img"
                   aria-label="Contoh gambar kucing astronot"
                 >
@@ -225,14 +282,14 @@ export function HomePage() {
                     <path d="M184 195h52" />
                     <path d="M195 195v18h30v-18" />
                   </g>
-                  <g fill="var(--accent)" stroke="var(--ink)" strokeWidth="3">
+                  <g fill="#e4b64b" stroke="#20231f" strokeWidth="3">
                     <path d="m60 62 4 9 9 1-7 7 2 9-8-4-8 4 2-9-7-7 9-1Z" />
                     <path d="m354 58 3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z" />
                     <circle cx="330" cy="190" r="6" />
                     <circle cx="90" cy="210" r="4" />
                   </g>
                   <g
-                    stroke="var(--ink)"
+                    stroke="#20231f"
                     strokeWidth="3"
                     fill="none"
                     strokeLinecap="round"
@@ -244,48 +301,14 @@ export function HomePage() {
               </div>
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 px-1">
-                <div className="flex items-center">
-                  <div className="flex -space-x-2.5">
-                    {previewPlayers.map((emoji, index) => (
-                      <Avatar
-                        key={emoji}
-                        name={`Pemain ${index + 1}`}
-                        emoji={emoji}
-                        size="sm"
-                        className="border-2 border-surface"
-                      />
-                    ))}
-                  </div>
-                  <span className="ml-2 text-xs font-bold text-muted">
-                    +3 teman
-                  </span>
-                </div>
-                <span className="chip max-w-[210px] truncate">
+                <span className="chip max-w-53 truncate">
                   <PencilLine className="size-3.5 text-accent" />
                   Kucing astronot
                 </span>
               </div>
             </div>
 
-            <div className="card absolute -bottom-12 right-1 flex rotate-1 items-center gap-2.5 rounded-2xl px-4 py-3 sm:-right-4">
-              <span className="grid size-9 place-items-center rounded-full bg-accent text-accent-ink">
-                <Timer className="size-4" />
-              </span>
-              <div>
-                <p className="text-[0.65rem] font-bold uppercase tracking-wider text-muted">
-                  Sisa waktu
-                </p>
-                <p className="font-display text-xl font-extrabold tabular-nums">
-                  0:42
-                </p>
-              </div>
-            </div>
-
-            <div className="card absolute -left-2 top-1/3 hidden items-center gap-2 rounded-2xl px-3 py-2 sm:-left-7 sm:flex">
-              <Trophy className="size-4 text-accent" />
-              <span className="text-xs font-extrabold">3 ronde · 60 dtk</span>
-            </div>
-          </section>*/}
+          </section>
         </main>
       </div>
     </div>

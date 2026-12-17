@@ -17,7 +17,7 @@ return new class extends Migration
             $table->enum('status', ['waiting', 'playing', 'finished'])->default('waiting');
             $table->unsignedTinyInteger('max_players')->default(8);
             $table->unsignedTinyInteger('total_rounds')->default(1);
-            $table->unsignedTinyInteger('draw_time')->default(30);
+            $table->unsignedBigInteger('draw_time')->default(30);
             $table->unsignedTinyInteger('review_time')->default(30);
             $table->unsignedTinyInteger('current_round')->default(0);
             $table->timestamps();
