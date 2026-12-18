@@ -180,9 +180,6 @@ export function JudgingStage({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-sm font-extrabold text-ink">Beri nilai</p>
-              <p className="text-xs text-muted">
-                Jujur tapi tetap ramah. Nilai muncul di akhir ronde.
-              </p>
             </div>
             <span className="chip bg-surface text-ink">
               {drawing.ratings_count}/{Math.max(eligibleCount, drawing.ratings_count)} sudah

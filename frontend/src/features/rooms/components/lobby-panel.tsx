@@ -137,10 +137,6 @@ export function LobbyPanel({ room, playerId }: LobbyPanelProps) {
               <div className="mt-3">
                 <RoomCode code={room.code} size="lg" />
               </div>
-              <p className="mt-4 max-w-md text-sm leading-relaxed text-muted">
-                Bagikan kode ini, atau kirim link di bawah. Teman-temanmu bisa langsung gabung tanpa
-                install apa pun.
-              </p>
 
               <div className="mt-6 rounded-2xl border border-line bg-surface-2 p-3">
                 <p className="mb-2 flex items-center gap-1.5 text-[0.68rem] font-bold uppercase tracking-wider text-muted">

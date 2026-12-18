@@ -27,10 +27,10 @@ export function getApiErrorMessage(error: unknown): string {
       ? Object.values(error.response.data.errors).flat()[0]
       : undefined
 
-    return firstFieldError ?? error.response?.data.message ?? 'Permintaan gagal. Coba lagi.'
+    return firstFieldError ?? error.response?.data.message ?? 'Coba lagi.'
   }
 
-  return 'Terjadi kesalahan yang tidak diketahui.'
+  return 'Terjadi kesalahan.'
 }
 
 export function getApiErrorStatus(error: unknown): number | undefined {

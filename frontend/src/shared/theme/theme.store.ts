@@ -17,19 +17,19 @@ export const themeOptions: Array<{
   {
     id: 'green',
     label: 'Hijau Kertas',
-    description: 'Hijau tumbuh, kertas hangat',
+    description: 'Hijau, kertas',
     swatches: ['#315b40', '#f4f4ed', '#e4b64b'],
   },
   {
     id: 'classic',
     label: 'Kertas Klasik',
-    description: 'Krem, tinta, dan terracotta',
+    description: 'Krem, tinta, terracotta',
     swatches: ['#d9cab0', '#fcf8ee', '#c9553a'],
   },
   {
     id: 'night',
     label: 'Malam',
-    description: 'Gelap, tenang, tetap seru',
+    description: 'Gelap, tenang, fun',
     swatches: ['#0e1511', '#18211b', '#c7f36b'],
   },
 ]

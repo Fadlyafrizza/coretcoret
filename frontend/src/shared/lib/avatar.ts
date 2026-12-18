@@ -52,7 +52,7 @@ export function initialsFor(name: string): string {
   return `${words[0][0] ?? ''}${words[1][0] ?? ''}`.toUpperCase()
 }
 
-const nicknameAdjectives = [
+const nickAdj = [
   'Kucing',
   'Bebek',
   'Gurita',
@@ -65,7 +65,7 @@ const nicknameAdjectives = [
   'Pinguin',
 ]
 
-const nicknameTraits = [
+const nickTraits = [
   'Ngantuk',
   'Misterius',
   'Ceria',
@@ -79,8 +79,8 @@ const nicknameTraits = [
 ]
 
 export function randomNickname(): string {
-  const adjective = nicknameAdjectives[Math.floor(Math.random() * nicknameAdjectives.length)]
-  const trait = nicknameTraits[Math.floor(Math.random() * nicknameTraits.length)]
+  const adjective = nickAdj[Math.floor(Math.random() * nickAdj.length)]
+  const trait = nickTraits[Math.floor(Math.random() * nickTraits.length)]
 
   return `${adjective} ${trait}`
 }

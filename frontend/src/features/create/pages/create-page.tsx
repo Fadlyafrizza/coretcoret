@@ -186,9 +186,6 @@ export function CreatePage() {
           <section className="card relative overflow-hidden p-6 sm:p-7">
             <DoodleStar className="absolute -right-5 -top-5 size-28 text-accent/25" />
             <p className="eyebrow">01 — Profil</p>
-            <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight">
-              Siapa yang menggambar?
-            </h2>
 
             <label
               htmlFor="nickname"
@@ -412,8 +409,7 @@ export function CreatePage() {
                 >
                   {createMutation.isPending
                     ? "Membuat room…"
-                    : "Buat room & lanjut"}
-                  <Check className="size-4" />
+                    : "Buat room"}
                 </button>
               </div>
 

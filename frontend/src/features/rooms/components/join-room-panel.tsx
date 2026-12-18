@@ -88,9 +88,8 @@ export function JoinRoomPanel({ code }: JoinRoomPanelProps) {
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-sm font-bold text-ink">Kenalan dulu</p>
                 <p className="text-xs text-muted">
-                  Nickname ini yang akan dilihat teman-temanmu.
+                  Nickname akan dilihat player lain.
                 </p>
               </div>
               <button type="button" className="btn btn-secondary btn-sm" onClick={randomizeProfile}>
@@ -123,9 +122,7 @@ export function JoinRoomPanel({ code }: JoinRoomPanelProps) {
             <div className="mt-6 flex items-center gap-3 rounded-2xl border border-line bg-surface-2 p-3">
               <Avatar name={nickname.trim() || 'Kamu'} emoji={avatar} size="lg" />
               <div className="min-w-0">
-                <p className="text-[0.65rem] font-bold uppercase tracking-wider text-muted">
-                  Siap bergabung sebagai
-                </p>
+
                 <p className="truncate font-display text-lg font-extrabold">
                   {nickname.trim() || 'Nama kamu'}
                 </p>

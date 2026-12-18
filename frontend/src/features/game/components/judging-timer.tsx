@@ -39,14 +39,6 @@ export function JudgingTimer({ target, total }: JudgingTimerProps) {
         >
           {expired ? '0:00' : formatClock(countdown.seconds)}
         </span>
-        <span
-          className={cn(
-            'text-[0.68rem] font-extrabold uppercase tracking-[0.12em]',
-            urgent || expired ? 'text-ink' : 'text-ink/80',
-          )}
-        >
-          Sisa waktu
-        </span>
       </div>
 
       <div className="min-w-[120px] flex-1">
@@ -59,19 +51,6 @@ export function JudgingTimer({ target, total }: JudgingTimerProps) {
             style={{ width: `${progress * 100}%` }}
           />
         </div>
-        <p
-          className={cn(
-            'mt-1 text-[0.68rem] font-semibold',
-            urgent || expired ? 'font-bold text-ink' : 'text-ink/80',
-          )}
-          aria-live="polite"
-        >
-          {expired
-            ? 'Waktu habis, menunggu gambar berikutnya.'
-            : urgent
-              ? 'Waktu hampir habis, pilih nilaimu sekarang.'
-              : 'Untuk gambar yang sedang dinilai ini.'}
-        </p>
       </div>
     </div>
   )

@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 
+// nyomot dari orang lain :3
+
 export function useTilt<T extends HTMLElement>(max = 8) {
   const ref = useRef<T>(null);
 

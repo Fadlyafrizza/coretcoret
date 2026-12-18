@@ -1,12 +1,12 @@
 # Checklist Fitur CoretYuk
 
-Daftar fitur yang **sudah ada** di project ini, plus rencana fitur baru yang belum dikerjakan. U
+Daftar fitur yang **sudah ada** di project ini, plus rencana fitur baru yang belum dikerjakan.
 
-`[x]` sudah ada di kode · `[ ]` belum ada / rencana.
+`[x]` sudah ada· `[ ]` belum ada / rencana.
 
 ---
 
-## 1. Fitur yang Sudah Ada
+## 1. Fitur
 
 ### Alur Pemain & Room
 - [x] Buat room baru (guest, tanpa akun) — `POST /api/rooms`
@@ -63,7 +63,7 @@ Daftar fitur yang **sudah ada** di project ini, plus rencana fitur baru yang bel
 
 ### Realtime (Laravel Reverb + Echo)
 - [x] Channel publik `room.{code}`
-- [x] Event: `PlayerJoined`, `PlayerLeft`, `RoundStarted`, `JudgingStarted`, `DrawingChanged`, `RatingSubmitted` (hanya jumlah rating), `CommentPosted`, `RoundFinished`
+- [x] Event: `PlayerJoined`, `PlayerLeft`, `RoundStarted`, `JudgingStarted`, `DrawingChanged`, `RatingSubmitted` (cuma jumlah rating), `CommentPosted`, `RoundFinished`
 - [x] Sinkronisasi state room di frontend via `use-room-realtime`
 
 ### Backend & Data
@@ -77,17 +77,15 @@ Daftar fitur yang **sudah ada** di project ini, plus rencana fitur baru yang bel
 - [x] Gambar disimpan di disk `public` (`storage/app/public/drawings`) via storage link
 
 ### UI/UX & Aksesibilitas
-- [x] 3 tema: Hijau Kertas (`green`), Kertas Klasik (`classic`), Malam (`night`), persist di localStorage `coretyuk-theme`
+- [x] 3 tema: Hijau Kertas (`green`), Kertas Klasik (`classic`), Malam (`night`), localStorage `coretyuk-theme`
 - [x] Responsif mobile & desktop (grid anti-overflow, palette horizontal di mobile, modal color picker)
 - [x] Halaman 404
 - [x] Modal & komponen aksesibel (label, aria, focus)
-- [x] Dukungan `prefers-reduced-motion`
-- [x] Kontras warna lolos audit di ketiga tema
+- [x] `prefers-reduced-motion`
+- [x] Kontras warna di ketiga tema
 - [x] Halaman title dinamis (`use-page-title`)
 - [x] Empty state, error notice, spinner, doodle dekoratif
 ---
-
-## 2. Fitur Baru yang Direncanakan
 
 ### On cam & on mic saat masuk room
 - [ ] Desain izin kamera & mikrofon saat join/create room (minta izin setelah masuk lobby, bukan sebelum)
@@ -115,14 +113,14 @@ Daftar fitur yang **sudah ada** di project ini, plus rencana fitur baru yang bel
 - [ ] Web Audio API atau library ringan (Howler.js jadi pertimbangan); file audio kecil (`.mp3`/`.ogg`/`.webm`), preload,
 - [ ] Autoplay browser diblokir sampai ada interaksi user — mulai audio setelah klik pertama (mis. tombol buat/gabung room)
 - [ ] Sediakan kontrol global: tombol mute/sound on-off, slider volume BGM vs SFX, persist di localStorage (mis. `coretyuk-audio`)
-- [ ] Hormati `prefers-reduced-motion` / preferensi user: default SFX boleh on setelah interaksi, tapi sediakan mute yang jelas dan mudah dijangkau
+- [ ] respect `prefers-reduced-motion` / preferensi user: default SFX boleh on setelah interaksi, tapi sediakan mute yang jelas 
 - [ ] Jangan pakai audio untuk informasi penting saja (tetap ada indikator visual, aksesibilitas)
 - [ ] Pastikan suara komentar/rating tidak spam saat banyak event realtime beruntun (debounce/queue)
 - [ ] Musik & SFX harus bebas lisensi / dibuat sendiri, catat sumbernya
 
 ### Sign-in / Sign-up
-- [ ] Pilih metode: email+password, magic link, atau OAuth (Google/GitHub)
-- [ ] Tabel `users` sudah ada tapi belum dipakai — bisa diaktifkan
+- [ ] Pilih metode: email+password atau OAuth (Google)
+- [ ] Tabel `users` udah ada tapi belum dipake
 - [ ] Endpoint register, login, logout, refresh/session
 - [ ] Hubungkan `players.user_id` (nullable) ke user login; pemain guest tetap jalan
 - [ ] Simpan statistik user: room yang dibuat, skor total, riwayat game
@@ -147,9 +145,9 @@ Daftar fitur yang **sudah ada** di project ini, plus rencana fitur baru yang bel
 
 ---
 
-## 3. Ide Backend: Room Anonim Expire Setelah 1 Hari
+## 2. Ide Backend: Room Anonim Expire Setelah 1 Hari
 
-> **Status: BELUM diterapkan — butuh keputusan.**
+> **Status: BELUM diterapkan — masih perlu pertimbangan.**
 
 **Ide:** Room yang dibuat oleh pemain anonim dihapus otomatis setelah 1 hari (beserta pemain, gambar, rating, komentar, dan "akun" guest-nya). Tujuannya membebaskan database & storage.
 
@@ -157,16 +155,16 @@ Daftar fitur yang **sudah ada** di project ini, plus rencana fitur baru yang bel
 
 Alasan yang masuk akal:
 
-**Keuntungan**
+**Kelebihan**
 - Data game kasual memang tidak punya nilai jangka panjang; menyimpan selamanya hanya menumpuk baris `rooms/players/drawings/ratings/comments` dan file PNG di storage.
 - Room guest tidak bisa diakses lagi setelah sesi selesai (token ada di localStorage; kalau user ganti device/browser, room sudah tidak bisa dibuka), jadi menyimpannya lama hampir tidak berguna.
 - Biaya storage gambar (PNG per pemain per ronde) adalah bagian yang paling cepat membengkak.
 - Implementasi relatif sederhana: scheduled command (`rooms:prune`) + hapus file gambar/avatar terkait, jalan via scheduler/queue.
 
-**Kelemahan / risiko yang harus diakui**
-- **Room yang masih aktif ikut terhapus** kalau cuma pakai patokan `created_at > 1 hari` — orang bisa main lama atau pause lalu kehilangan room di tengah game. Solusi: hanya hapus room berstatus `finished` (atau `waiting` yang sudah tidak ada aktivitas, mis. > 24 jam), dan jangan pernah hapus room `playing`.
-- **Link hasil / share link jadi mati** setelah 1 hari — kalau user bookmark `/rooms/{code}/results`, hasilnya hilang. Ini mungkin oke untuk guest, tapi harus jadi keputusan sadar; kalau mau, hasil bisa dipertahankan lebih lama (mis. 7 hari) daripada room aktif.
-- **Reconnect/sesi hilang** — token guest sudah tidak berlaku; ini konsekuensi wajar, tapi perlu ditangani di frontend (tampilkan pesan "Room sudah kedaluwarsa" alih-alih error mentah).
+**Kelemahan / risiko**
+- **Room yang masih aktif ikut terhapus** kalau cuma pake patokan `created_at > 1 hari` — orang bisa main lama atau pause lalu  room hilang di tengah game. Solusi: hapus room yang statusnya `finished` (atau `waiting` yang sudah tidak ada aktivitas, mis. > 24 jam), dan jangan hapus room `playing`.
+- **Link hasil / share link jadi mati** setelah 1 hari — kalau user bookmark `/rooms/{code}/results`, hasilnya hilang. Ini oke buat guest; kalau mau, hasil bisa dipertahankan lebih lama (mis. 7 hari) daripada room aktif.
+- **Reconnect/sesi hilang** — token guest sudah tidak berlaku; wajar, tapi perlu ditangani di frontend (tampilkan pesan "Room sudah kedaluwarsa" jangan error mentah).
 - **Tidak ada "akun" guest yang benar-benar perlu dihapus terpisah** — identitas guest hanya baris `players` yang ikut terhapus lewat cascade dari `rooms`. Jadi "beserta akunnya" otomatis beres selama foreign key `cascadeOnDelete` dipakai dan file di storage ikut dibersihkan (DB cascade tidak menghapus file!).
 - **Kalau nanti ada sign-in/sign-up**, jangan campur aturan ini dengan akun user login: hapus hanya room milik guest, jangan hapus `users` atau room milik user terdaftar.
 - **Storage orphan**: gambar/avatar yang gagal tersimpan atau sudah dihapus dari DB bisa tertinggal di disk kalau cleanup hanya mengandalkan cascade DB. Perlu job yang menghapus file berdasarkan path sebelum/bersamaan dengan hapus baris, plus opsi sapu file yatim.
@@ -181,3 +179,22 @@ Alasan yang masuk akal:
 - [ ] Hapus file gambar/avatar terkait saat prune
 - [ ] Pesan ramah di frontend untuk room/sesi yang sudah kedaluwarsa
 - [ ] Kecualikan room milik user login (setelah sign-in/sign-up ada)
+
+## 3. Kritik & Saran
+**( 5 orang ) : Dec 18 2026**
+ - font di pembuatan rooms terlalu kecil dan ngga konsisten
+ - tampilkan tema dan waktu ngegambarnya di tengah tengah dan aga besarin
+ - size brushnya lebih banyak
+ - chat realtime (kayanya kesalahan websocket divpsnya, masih asumsi si, test local aman)
+ - section tools jangan ada overflow / scroll-bar
+ - ada bug gambar langsung terkirim saat player masuk ke sesi menggambar
+ - ada bug di main laginya (kurang jelas bugnya apaan, udah cross check tapi masih belum nemu dimana bugnya)
+
+## 4. Considerations Dev
+- Harus ada Dashboard ngga ya (waktu)
+- Beban server
+- vps cuman bisa dipakai selama 3 bulan, setelah itu ngga bisa dipake lagi (in this economy)
+- dev lagi banyak tugas (ragu kalo bisa nyelesaiin sisa fiturnya)
+- 1 ip aja yang bisa pakai websitenya (optional sih harusnya, mode samaran / buka di browser beda harusnya ngga masalah)
+- performa web saat test 5 player dengan device yang berbeda ternyata ngga sesuai ekspektasi (ngga memuaskan), asumsi: karena vps specnya low (mau gimana lagi)
+- ada yang lupa ngga kecatet
