@@ -165,7 +165,7 @@ export function DrawingPalette({ disabled = false }: DrawingPaletteProps) {
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
         title="Pilih warna"
-        description="Geser untuk memilih rona, lalu atur gelap terangnya."
+        description=""
         className="max-w-sm"
       >
         <ColorPickerPanel

@@ -68,12 +68,6 @@ export function ColorPickerPanel({
       />
 
       <div>
-        <label
-          htmlFor={inputId}
-          className="text-[0.68rem] font-extrabold uppercase tracking-[0.12em] text-muted"
-        >
-          Kode warna
-        </label>
         <div className="mt-1 flex items-center gap-2">
           <span
             aria-hidden="true"
