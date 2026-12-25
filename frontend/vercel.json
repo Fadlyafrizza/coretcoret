@@ -11,6 +11,10 @@
     {
       "source": "/storage/:path*",
       "destination": "https://loka.eastasia.cloudapp.azure.com/storage/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
     }
   ]
 }
