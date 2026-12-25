@@ -1,6 +1,6 @@
 # CoretYuk Backend
 
-REST API dan realtime backend Laravel untuk game gambar multiplayer guest. Semua respons endpoint menggunakan JSON Resource dengan payload di dalam properti `data` (kecuali error). Tidak ada autentikasi user; setelah create/join, kirim token pemain lewat header `X-Player-Token`.
+REST API dan realtime backend Laravel untuk game gambar multiplayer. Guest tetap dapat bermain dengan token `X-Player-Token`; akun memakai session cookie Sanctum dan wajib verifikasi email sebelum mengakses profil, avatar, statistik, serta riwayat. Semua respons resource menggunakan properti `data`, kecuali endpoint auth yang mengembalikan `user` langsung.
 
 ## Menjalankan lokal
 
@@ -35,6 +35,12 @@ REST API dan realtime backend Laravel untuk game gambar multiplayer guest. Semua
    ```
 
 Gambar disimpan di disk `public` pada `storage/app/public/drawings` dan dilayani melalui symlink `public/storage`.
+
+## Akun
+
+`POST /api/auth/register`, `/api/auth/login`, `/api/auth/logout`, dan `GET /api/auth/me` memakai session cookie. Frontend harus meminta `/sanctum/csrf-cookie` sebelum login/register dan menjaga request same-origin melalui Vercel rewrites. Verifikasi email dan reset password dikirim melalui mailer Laravel. Akun tanpa verifikasi hanya dapat memeriksa status dan mengirim ulang email verifikasi.
+
+Akun hanya dapat menautkan satu pemain guest yang masih aktif dengan `X-Player-Token`; nickname room tetap terpisah dari nama akun. Room creator disimpan lewat `rooms.creator_player_id` untuk statistik akun. Foto profil akun ada di `users.avatar_path` dan tidak menimpa emoji guest.
 
 ## Identitas pemain
 

@@ -21,6 +21,7 @@ class RoomResource extends JsonResource
             'draw_time' => $this->draw_time,
             'judge_time' => $this->review_time,
             'current_round' => $this->current_round,
+            'allow_call_during_drawing' => (bool) $this->allow_call_during_drawing,
             'players' => PlayerResource::collection($this->whenLoaded('players')),
             'round' => $this->whenLoaded(
                 'activeRound',

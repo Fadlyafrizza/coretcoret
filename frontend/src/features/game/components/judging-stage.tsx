@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Check, Maximize2, Sparkles, Star, Users } from 'lucide-react'
 import type {
@@ -15,6 +15,7 @@ import { postComment, submitRating } from '../api/game.api'
 import { CommentPanel } from './comment-panel'
 import { JudgingTimer } from './judging-timer'
 import { RatingScale } from './rating-scale'
+import { playSound } from '../../../shared/audio/audio.service'
 
 interface JudgingStageProps {
   room: Room
@@ -36,6 +37,7 @@ export function JudgingStage({
   const [myScore, setMyScore] = useState<number | null>(null)
   const [localComments, setLocalComments] = useState<LiveCommentEvent[]>([])
   const [zoomOpen, setZoomOpen] = useState(false)
+  const previousRatingsCount = useRef(drawing.ratings_count)
 
   const players = room.players ?? []
   const owner = players.find((player) => player.id === drawing.owner_player_id)
@@ -49,6 +51,17 @@ export function JudgingStage({
   const ratingProgress =
     eligibleCount > 0 ? Math.min(1, drawing.ratings_count / eligibleCount) : 1
 
+  useEffect(() => {
+    const previousCount = previousRatingsCount.current
+    if (drawing.ratings_count > previousCount) {
+      playSound('rating')
+      if (eligibleCount > 0 && previousCount < eligibleCount && drawing.ratings_count >= eligibleCount) {
+        playSound('ratingsComplete')
+      }
+    }
+    previousRatingsCount.current = drawing.ratings_count
+  }, [drawing.ratings_count, eligibleCount])
+
   const ratingMutation = useMutation({
     mutationFn: (score: number) => submitRating(drawing.id, score),
     onSuccess: (_rating, score) => {
@@ -56,6 +69,7 @@ export function JudgingStage({
       void queryClient.invalidateQueries({ queryKey: ['room', room.code] })
     },
     onError: (error) => {
+      playSound('error')
       if (getApiErrorStatus(error) === 409) {
         if (selectedScore !== null) {
           setMyScore(selectedScore)
@@ -81,12 +95,15 @@ export function JudgingStage({
             drawing_id: drawing.id,
             nickname: comment.player_nickname ?? 'Kamu',
             avatar: comment.player_avatar ?? null,
+            avatar_url: comment.player_avatar_url ?? null,
+            background_color: comment.player_background_color ?? '#F4D35E',
             body: comment.body,
             created_at: comment.created_at,
           },
         ]
       })
     },
+    onError: () => playSound('error'),
   })
 
   const comments = useMemo(() => {
@@ -161,7 +178,7 @@ export function JudgingStage({
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-3 px-1">
-          <Avatar name={ownerNickname} emoji={owner?.avatar} size="md" />
+          <Avatar name={ownerNickname} emoji={owner?.avatar} profileColor={owner?.background_color} imageUrl={owner?.avatar_url} size="md" />
           <div className="min-w-0 flex-1">
             <p className="eyebrow">Karya</p>
             <p className="truncate font-display text-lg font-extrabold leading-tight text-ink">

@@ -9,6 +9,10 @@ export const apiClient = axios.create({
   headers: {
     Accept: 'application/json',
   },
+  withCredentials: true,
+  withXSRFToken: true,
+  xsrfCookieName: 'XSRF-TOKEN',
+  xsrfHeaderName: 'X-XSRF-TOKEN',
 })
 
 apiClient.interceptors.request.use((config) => {
@@ -28,6 +32,10 @@ export function getApiErrorMessage(error: unknown): string {
       : undefined
 
     return firstFieldError ?? error.response?.data.message ?? 'Coba lagi.'
+  }
+
+  if (error instanceof Error && error.message) {
+    return error.message
   }
 
   return 'Terjadi kesalahan.'

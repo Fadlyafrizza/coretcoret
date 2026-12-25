@@ -50,7 +50,8 @@ export function TimerRing({ target, total, size = 64, className }: TimerRingProp
       </svg>
       <span
         className={cn(
-          'font-display text-sm font-extrabold tabular-nums',
+          'font-display font-extrabold tabular-nums',
+          size >= 64 ? 'text-base sm:text-lg' : 'text-sm',
           urgent ? 'text-danger' : 'text-ink',
         )}
       >

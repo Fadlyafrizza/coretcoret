@@ -35,6 +35,20 @@ export const router = createBrowserRouter([
         },
       },
       {
+        path: 'account',
+        lazy: async () => {
+          const { AccountPage } = await import('../features/account/account-page')
+          return { Component: AccountPage }
+        },
+      },
+      {
+        path: 'reset-password',
+        lazy: async () => {
+          const { AccountPage } = await import('../features/account/account-page')
+          return { Component: AccountPage }
+        },
+      },
+      {
         path: 'create',
         lazy: async () => {
           const { CreatePage } = await import('../features/create/pages/create-page')

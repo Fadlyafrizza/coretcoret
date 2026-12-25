@@ -9,6 +9,8 @@ export interface Player {
   id: number
   nickname: string
   avatar: string | null
+  avatar_url?: string | null
+  background_color: string
   total_score: string
   is_host: boolean
   is_connected: boolean
@@ -51,6 +53,7 @@ export interface Room {
   draw_time: number
   judge_time: number
   current_round: number
+  allow_call_during_drawing: boolean
   players?: Player[]
   round?: RoundState | null
 }
@@ -79,6 +82,8 @@ export interface Comment {
   body: string
   player_nickname?: string
   player_avatar?: string | null
+  player_avatar_url?: string | null
+  player_background_color?: string
   created_at: string
 }
 
@@ -87,6 +92,8 @@ export interface LiveCommentEvent {
   drawing_id: number
   nickname: string
   avatar: string | null
+  avatar_url?: string | null
+  background_color: string
   body: string
   created_at: string
 }
@@ -103,6 +110,8 @@ export interface ResultDrawing {
 export interface LeaderboardEntry {
   nickname: string
   avatar?: string | null
+  avatar_url?: string | null
+  background_color?: string
   total_score: string
   drawings?: ResultDrawing[]
 }

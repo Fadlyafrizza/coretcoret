@@ -57,6 +57,34 @@ services:
       app:
         condition: service_healthy
 
+  scheduler:
+    <<: *app-build
+    restart: unless-stopped
+    command: ["php", "artisan", "schedule:work"]
+    env_file:
+      - .env
+    volumes:
+      - storage_public:/app/storage/app/public
+    depends_on:
+      app:
+        condition: service_healthy
+
+  signaling:
+    build:
+      context: ../webrtc
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      SIGNALING_HOST: 0.0.0.0
+      SIGNALING_PORT: 4000
+      BACKEND_API_URL: http://app:8000/api
+      SIGNALING_CORS_ORIGINS: ${SIGNALING_CORS_ORIGINS:-https://coretyuk.vercel.app}
+    ports:
+      - "127.0.0.1:${SIGNALING_PUBLISH_PORT:-4000}:4000"
+    depends_on:
+      app:
+        condition: service_healthy
+
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped

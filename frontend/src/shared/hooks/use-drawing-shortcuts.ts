@@ -20,7 +20,7 @@ const sizeKeys: Record<string, number> = {
   '3': 22,
 }
 
-const sizeSteps = [4, 10, 22]
+const sizeSteps = [2, 4, 7, 10, 16, 22, 32]
 
 function nextSize(current: number, direction: 1 | -1): number {
   const index = sizeSteps.indexOf(current)

@@ -12,6 +12,7 @@ class Player extends Model
         'room_id',
         'nickname',
         'avatar',
+        'background_color',
         'session_token',
         'total_score',
         'is_host',
@@ -27,6 +28,7 @@ class Player extends Model
     {
         return [
             'room_id' => 'integer',
+            'user_id' => 'integer',
             'total_score' => 'decimal:2',
             'is_host' => 'boolean',
             'is_connected' => 'boolean',
@@ -39,6 +41,11 @@ class Player extends Model
     public function room(): BelongsTo
     {
         return $this->belongsTo(Room::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function drawings(): HasMany

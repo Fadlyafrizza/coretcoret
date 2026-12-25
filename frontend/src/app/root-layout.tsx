@@ -1,4 +1,5 @@
 import { Outlet, ScrollRestoration } from 'react-router-dom'
+import { MediaRoomProvider } from '../features/calls/components/MediaRoomProvider'
 
 export function RootLayout() {
   return (
@@ -44,7 +45,9 @@ export function RootLayout() {
         </defs>
       </svg>
       <ScrollRestoration />
-      <Outlet />
+      <MediaRoomProvider>
+        <Outlet />
+      </MediaRoomProvider>
     </>
   )
 }

@@ -9,12 +9,14 @@ class Room extends Model
 {
     protected $fillable = [
         'code',
+        'creator_player_id',
         'status',
         'max_players',
         'total_rounds',
         'draw_time',
         'review_time',
         'current_round',
+        'allow_call_during_drawing',
     ];
 
     protected function casts(): array
@@ -25,6 +27,7 @@ class Room extends Model
             'draw_time' => 'integer',
             'review_time' => 'integer',
             'current_round' => 'integer',
+            'allow_call_during_drawing' => 'boolean',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

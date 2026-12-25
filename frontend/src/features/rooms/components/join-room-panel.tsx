@@ -6,6 +6,8 @@ import { ArrowLeft, ArrowRight, Dices, Sparkles } from 'lucide-react'
 import { SiteHeader } from '../../../shared/components/site-header'
 import { Avatar } from '../../../shared/components/avatar'
 import { AvatarPicker } from '../../../shared/components/avatar-picker'
+import { PlayerBackgroundPicker } from '../../../shared/components/player-background-picker'
+import { playerBackgrounds } from '../../../shared/lib/player-backgrounds'
 import { DoodleDots, DoodleStar } from '../../../shared/components/doodles'
 import { ErrorNotice } from '../../../shared/components/error-notice'
 import { RoomCode } from './room-code'
@@ -15,6 +17,7 @@ import { randomAvatar, randomNickname } from '../../../shared/lib/avatar'
 import { joinRoom } from '../api/rooms.api'
 import { rememberPlayerSession } from '../../session/session.service'
 import { usePlayerSession } from '../../session/session.store'
+import { playSound } from '../../../shared/audio/audio.service'
 
 interface JoinRoomPanelProps {
   code: string
@@ -27,6 +30,8 @@ export function JoinRoomPanel({ code }: JoinRoomPanelProps) {
   const session = usePlayerSession()
   const [nickname, setNickname] = useState(session.nickname ?? '')
   const [avatar, setAvatar] = useState(session.avatar ?? randomAvatar())
+  const backgroundColor = session.backgroundColor
+  const setBackgroundColor = usePlayerSession((state) => state.setBackgroundColor)
   const [formError, setFormError] = useState<string | null>(null)
 
   const joinMutation = useMutation({
@@ -34,11 +39,13 @@ export function JoinRoomPanel({ code }: JoinRoomPanelProps) {
       joinRoom(code, {
         nickname: nickname.trim(),
         avatar,
+        background_color: backgroundColor,
       }),
     onSuccess: (playerSession) => {
       rememberPlayerSession(playerSession)
       void queryClient.invalidateQueries({ queryKey: ['room', code] })
     },
+    onError: () => playSound('error'),
   })
 
   const codeIsValid = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(code)
@@ -58,6 +65,7 @@ export function JoinRoomPanel({ code }: JoinRoomPanelProps) {
   function randomizeProfile() {
     setNickname(randomNickname())
     setAvatar(randomAvatar())
+    setBackgroundColor(playerBackgrounds[Math.floor(Math.random() * playerBackgrounds.length)].value)
     setFormError(null)
   }
 
@@ -119,8 +127,13 @@ export function JoinRoomPanel({ code }: JoinRoomPanelProps) {
               <AvatarPicker value={avatar} onChange={setAvatar} />
             </div>
 
+            <p className="mt-5 text-sm font-bold text-ink">Warna kartu profil</p>
+            <div className="mt-3">
+              <PlayerBackgroundPicker value={backgroundColor} onChange={setBackgroundColor} />
+            </div>
+
             <div className="mt-6 flex items-center gap-3 rounded-2xl border border-line bg-surface-2 p-3">
-              <Avatar name={nickname.trim() || 'Kamu'} emoji={avatar} size="lg" />
+              <Avatar name={nickname.trim() || 'Kamu'} emoji={avatar} profileColor={backgroundColor} size="lg" />
               <div className="min-w-0">
 
                 <p className="truncate font-display text-lg font-extrabold">

@@ -4,6 +4,7 @@ import type { ApiEnvelope, PlayerSession, Room, RoomResults } from '../../../sha
 export interface CreateRoomInput {
   nickname: string
   avatar?: string
+  background_color?: string
   max_players?: number
   draw_time?: number
   judge_time?: number
@@ -13,6 +14,7 @@ export interface CreateRoomInput {
 export interface JoinRoomInput {
   nickname: string
   avatar?: string
+  background_color?: string
 }
 
 export async function createRoom(input: CreateRoomInput): Promise<PlayerSession> {
@@ -42,6 +44,26 @@ export async function leaveRoom(code: string): Promise<Room> {
 
 export async function reconnectRoom(code: string): Promise<Room> {
   const response = await apiClient.post<ApiEnvelope<Room>>(`/rooms/${code}/reconnect`)
+  return response.data.data
+}
+
+export async function updatePlayerProfile(
+  code: string,
+  backgroundColor: string,
+): Promise<Room> {
+  const response = await apiClient.patch<ApiEnvelope<Room>>(`/rooms/${code}/profile`, {
+    background_color: backgroundColor,
+  })
+  return response.data.data
+}
+
+export async function updateRoomSettings(
+  code: string,
+  allowCallDuringDrawing: boolean,
+): Promise<Room> {
+  const response = await apiClient.patch<ApiEnvelope<Room>>(`/rooms/${code}/settings`, {
+    allow_call_during_drawing: allowCallDuringDrawing,
+  })
   return response.data.data
 }
 

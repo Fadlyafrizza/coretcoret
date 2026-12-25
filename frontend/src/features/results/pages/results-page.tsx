@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -13,6 +13,8 @@ import {
   Trophy,
   Users,
 } from 'lucide-react'
+import { playSound } from '../../../shared/audio/audio.service'
+import { useAudioScene } from '../../../shared/audio/use-audio-scene'
 import type { ResultDrawing } from '../../../shared/api/types'
 import { getApiErrorMessage, getApiErrorStatus } from '../../../shared/api/http'
 import { Avatar } from '../../../shared/components/avatar'
@@ -47,7 +49,9 @@ export function ResultsPage() {
   const [detail, setDetail] = useState<DrawingDetail | null>(null)
   const [downloading, setDownloading] = useState(false)
   const [downloadError, setDownloadError] = useState<string | null>(null)
+  const fanfarePlayed = useRef(false)
 
+  useAudioScene('results')
   usePageTitle(`Hasil room ${roomCode} — CoretYuk`)
 
   const resultsQuery = useQuery({
@@ -56,6 +60,13 @@ export function ResultsPage() {
     enabled: isMember && roomCode.length === 6,
     retry: false,
   })
+
+  useEffect(() => {
+    if (resultsQuery.data && !fanfarePlayed.current) {
+      fanfarePlayed.current = true
+      playSound('win')
+    }
+  }, [resultsQuery.data])
 
   const leaderboard = resultsQuery.data?.leaderboard
 
@@ -165,6 +176,7 @@ export function ResultsPage() {
       link.remove()
       window.setTimeout(() => URL.revokeObjectURL(imageUrl), 1_000)
     } catch {
+      playSound('error')
       setDownloadError('Gambar gagal diunduh. Coba lagi.')
     } finally {
       setDownloading(false)
@@ -273,7 +285,7 @@ export function ResultsPage() {
             )}
           </section>
 
-          <section className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+          <section className="mt-6 grid items-start g ap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
             <LeaderboardCard
               leaderboard={results.leaderboard}
               myNickname={session.nickname}
@@ -290,7 +302,7 @@ export function ResultsPage() {
                     <img
                       src={topDrawing.drawing.image_url}
                       alt={`Gambar ${topDrawing.drawing.theme} oleh ${topDrawing.player}`}
-                      className="aspect-[16/10] w-full object-cover"
+                      className="aspect-16/10 w-full object-cover"
                     />
                     <span className="chip absolute left-3 top-3 border-transparent bg-surface/95 text-ink shadow-sm">
                       <Star className="size-3.5 text-accent" />
@@ -373,7 +385,7 @@ export function ResultsPage() {
                               : 'border-transparent hover:bg-surface-2',
                           )}
                         >
-                          <Avatar name={entry.nickname} emoji={entry.avatar} size="sm" />
+                          <Avatar name={entry.nickname} emoji={entry.avatar} profileColor={entry.background_color} size="sm" />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-xs font-extrabold text-ink">
                               {entry.nickname}
@@ -459,10 +471,11 @@ export function ResultsPage() {
               {detail.drawing.comments && detail.drawing.comments.length > 0 ? (
                 <ul className="mt-2 space-y-2.5">
                   {detail.drawing.comments.map((comment) => (
-                    <li key={comment.id} className="flex items-start gap-2">
+                    <li key={comment.id} className="flex items-start gap-2 ">
                       <Avatar
                         name={comment.player_nickname ?? 'Pemain'}
                         emoji={comment.player_avatar}
+                        profileColor={comment.player_background_color}
                         size="xs"
                         className="mt-0.5"
                       />

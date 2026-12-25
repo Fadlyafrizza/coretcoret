@@ -88,70 +88,70 @@ Daftar fitur yang **sudah ada** di project ini, plus rencana fitur baru yang bel
 ---
 
 ### On cam & on mic saat masuk room
-- [ ] Desain izin kamera & mikrofon saat join/create room (minta izin setelah masuk lobby, bukan sebelum)
-- [ ] Toggle on/off cam & mic per pemain di lobby dan saat game
-- [ ] Indikator status cam/mic di player card
-- [ ] Backend: signalling WebRTC (kandidat: Reverb presence channel + peer signaling, atau SFU bila > 8 pemain)
-- [ ] Fallback jelas kalau izin ditolak / browser tidak mendukung
-- [ ] Catatan privasi: kamera/mic default mati, tidak direkam, tidak disimpan
-- [ ] Pertimbangkan bandwidth & beban server (WebRTC P2P cocok untuk ≤ 8 pemain, tapi upload gambar + video bisa berat di koneksi lemah)
+- [x] Desain izin kamera & mikrofon saat join/create room (minta izin setelah masuk lobby, bukan sebelum)
+- [x] Toggle on/off cam & mic per pemain di lobby dan saat game
+- [x] Indikator status cam/mic di player card
+- [x] Backend: signalling WebRTC (kandidat: Reverb presence channel + peer signaling, atau SFU bila > 8 pemain)
+- [x] Catatan privasi: kamera/mic default mati, tidak direkam, tidak disimpan
+- [x] Batas media awal 640×360 / 20 fps, panggilan mati sampai diaktifkan (`WEBRTC_ENABLED=false` default), dan panduan cek TURN/UDP sebelum produksi; P2P tetap dapat berat saat room penuh
 
 ### Sound / Audio di Web
-- [ ] Background music / ambient web (loop lembut di lobby & saat game, volume rendah, tombol mute)
-- [ ] Suara peluit mulai (whistle) saat ronde menggambar dimulai / saat fase menilai dimulai
-- [ ] Suara notifikasi komentar baru masuk (singkat, tidak mengganggu, tidak dobel saat realtime reconnect)
-- [ ] Suara notifikasi pemain join / leave room (opsional, hanya di lobby)
-- [ ] Suara rating masuk / semua pemain selesai menilai
-- [ ] Suara countdown timer (tick di 5 detik terakhir) dan bunyi "waktu habis" (buzzer/horn)
-- [ ] Suara kemenangan / podium di halaman hasil (fanfare singkat)
-- [ ] Suara klik tombol / pilih alat menggambar (UI feedback halus, sangat pelan)
-- [ ] Suara error / aksi ditolak (mis. join room penuh, nickname duplikat, gagal upload)
-- [ ] Suara saat gambar baru muncul di fase menilai (whoosh/pop halus)
-- [ ] Suara latar berbeda per fase (opsional): lobby lebih tenang, drawing lebih energik, judging lebih fokus
+- [x] Musik ambient loop CC0 di lobby/game/results, volume awal rendah dan gain menyesuaikan fase tanpa mengulang track
+- [x] Cue bunyi mulai saat ronde menggambar dimulai / fase menilai dimulai (`bong_001.ogg`)
+- [x] Suara notifikasi komentar baru masuk (singkat, deduplikasi ID komentar, tidak berbunyi untuk komentar sendiri)
+- [x] Suara notifikasi pemain join / leave room (hanya di lobby, tidak berbunyi untuk pemain sendiri)
+- [x] Suara rating masuk / semua pemain selesai menilai
+- [x] Suara countdown timer (tick di 5 detik terakhir) dan bunyi waktu habis
+- [x] Suara kemenangan / podium di halaman hasil (fanfare singkat)
+- [x] Suara klik tombol / pilih alat menggambar (feedback halus dengan volume awal rendah)
+- [x] Suara error / aksi ditolak (termasuk gagal join, rating, komentar, dan upload)
+- [x] Suara saat gambar baru muncul di fase menilai (whoosh/pop halus)
+- [x] Gain musik latar berbeda per fase: lobby, drawing, judging, dan results
 
 **Catatan implementasi yang perlu dipikirkan:**
-- [ ] Web Audio API atau library ringan (Howler.js jadi pertimbangan); file audio kecil (`.mp3`/`.ogg`/`.webm`), preload,
-- [ ] Autoplay browser diblokir sampai ada interaksi user — mulai audio setelah klik pertama (mis. tombol buat/gabung room)
-- [ ] Sediakan kontrol global: tombol mute/sound on-off, slider volume BGM vs SFX, persist di localStorage (mis. `coretyuk-audio`)
-- [ ] respect `prefers-reduced-motion` / preferensi user: default SFX boleh on setelah interaksi, tapi sediakan mute yang jelas 
-- [ ] Jangan pakai audio untuk informasi penting saja (tetap ada indikator visual, aksesibilitas)
-- [ ] Pastikan suara komentar/rating tidak spam saat banyak event realtime beruntun (debounce/queue)
-- [ ] Musik & SFX harus bebas lisensi / dibuat sendiri, catat sumbernya
+- [x] API audio bawaan browser (`HTMLAudioElement`), aset `.ogg` dipreload setelah gesture pertama
+- [x] Autoplay browser diblokir sampai ada interaksi user; audio dibuka pada gesture pertama
+- [x] Kontrol global: mute, slider volume BGM dan SFX, tersimpan di localStorage `coretyuk-audio`
+- [x] Preferensi audio dapat diatur kapan saja; seluruh audio non-esensial bisa dimute dan tidak menambah animasi
+- [x] Audio hanya pelengkap; fase, timer, rating, komentar, dan hasil tetap memiliki indikator visual
+- [x] Notifikasi realtime tidak spam: ID komentar dideduplikasi, rating mengikuti perubahan jumlah rating, dan SFX beruntun dibatasi
+- [x] Sumber/lisensi dicatat di `frontend/public/Audio/SOURCES.md`: Kenney Interface Sounds CC0 dan Calm Loop oleh wipics CC0
 
 ### Sign-in / Sign-up
-- [ ] Pilih metode: email+password atau OAuth (Google)
-- [ ] Tabel `users` udah ada tapi belum dipake
-- [ ] Endpoint register, login, logout, refresh/session
-- [ ] Hubungkan `players.user_id` (nullable) ke user login; pemain guest tetap jalan
-- [ ] Simpan statistik user: room yang dibuat, skor total, riwayat game
-- [ ] Halaman profil & pengaturan akun
-- [ ] Rate limit & verifikasi email
-- [ ] Pertahankan alur guest yang sekarang (jangan wajib login untuk main)
+- [x] Pilih metode email + password (tanpa OAuth)
+- [x] Gunakan tabel `users` yang sudah tersedia
+- [x] Endpoint register, login, logout, current session (`GET /api/auth/me`), verifikasi email, lupa/reset password, dan ubah password
+- [x] Hubungkan hanya pemain guest aktif yang tokennya diberikan (`players.user_id` nullable); sesi guest lain tidak digabungkan
+- [x] Statistik akun: room yang dibuat oleh pemain yang tertaut, game selesai, skor, gambar, dan riwayat game
+- [x] Halaman akun untuk nama profil, avatar, statistik, riwayat, dan kata sandi
+- [x] Rate limit, verifikasi email wajib sebelum fitur akun, dan reset password
+- [x] Guest tetap bisa buat/gabung/main tanpa akun
+- [x] Ingat saya mati secara default dan berlaku maksimal 30 hari bila dipilih
 
 ### Select background color profile (anonim)
-- [ ] Pilihan warna background profil/kartu pemain untuk user anonim (guest)
-- [ ] Disimpan di localStorage (mis. `coretyuk-player-session`) atau ikut `avatar`/field baru di tabel `players`
-- [ ] Kalau disimpan di backend, tambah kolom `background_color` di `players` (validasi hex) + kirim di resource
-- [ ] Pastikan kontras teks di atas warna pilihan (batasi palet aman atau cek kontras)
-- [ ] Tampilkan warna di player card, avatar, leaderboard, dan komentar
+- [x] Pilihan warna background profil/kartu pemain untuk user anonim (guest)
+- [x] Pilihan tersimpan di localStorage `coretyuk-player-session` dan backend per pemain
+- [x] Kolom `background_color` di `players`, validasi palet warna aman, dan dikirim lewat resource
+- [x] Kontras teks terjaga dengan palet pastel terbatas dan teks gelap
+- [x] Warna tampil di player card, avatar, leaderboard, dan komentar
 
 ### Img avatar (logged user)
-- [ ] Upload gambar avatar (JPG/PNG/WebP, resize & crop di client, maks. mis. 1–2 MB)
-- [ ] Simpan file di storage (disk `public`, folder `avatars`) + path di kolom `players.avatar` atau kolom baru `avatar_url`
-- [ ] Avatar default (inisial / emoji) untuk guest dan user tanpa upload
-- [ ] Hapus file lama saat ganti avatar
-- [ ] Validasi tipe file & ukuran di backend
-- [ ] Cache-busting URL atau versi file
+- [x] Upload JPG/PNG/WebP, crop persegi 512×512 di client, dan batasi hasil maksimal 2 MB
+- [x] Simpan file di disk `public`, folder `avatars`, dengan path terpisah di `users.avatar_path`
+- [x] Avatar default inisial untuk akun tanpa foto dan avatar emoji tetap dipakai guest
+- [x] Hapus file avatar lama setelah foto berhasil diganti atau dihapus
+- [x] Validasi MIME, ekstensi, dan ukuran 2 MB di backend
+- [x] Nama file acak untuk cache-busting; avatar akun ikut tampil di player card, komentar, dan leaderboard
 
 ---
 
 ## 2. Ide Backend: Room Anonim Expire Setelah 1 Hari
 
-> **Status: BELUM diterapkan — masih perlu pertimbangan.**
+> **Status: Diterapkan dengan retensi aman dan bisa diatur melalui env.**
 
 **Ide:** Room yang dibuat oleh pemain anonim dihapus otomatis setelah 1 hari (beserta pemain, gambar, rating, komentar, dan "akun" guest-nya). Tujuannya membebaskan database & storage.
 
-### Rekomendasi: **Terapkan, tapi dengan syarat — jangan hapus mentah-mentah semua room setelah 1 hari.**
+### Kebijakan aktif: **hapus room guest lama dengan perlindungan untuk game aktif dan data akun.**
 
 Alasan yang masuk akal:
 
@@ -175,20 +175,22 @@ Alasan yang masuk akal:
 - Buat masa simpan bisa dikonfigurasi lewat `.env` (mis. `ROOM_RETENTION_HOURS=24`), jalankan scheduler tiap jam.
 - Untuk room yang dibuat user login nanti, kecualikan dari aturan ini atau beri retensi lebih panjang.
 
-- [ ] Scheduled command prune room guest (konfigurabel via env)
-- [ ] Hapus file gambar/avatar terkait saat prune
-- [ ] Pesan ramah di frontend untuk room/sesi yang sudah kedaluwarsa
-- [ ] Kecualikan room milik user login (setelah sign-in/sign-up ada)
+- [x] Scheduled command `rooms:prune`, dijalankan hourly; finished 7 hari dan waiting tidak aktif 24 jam, bisa diatur lewat env
+- [x] Hapus file gambar/avatar room sebelum cascade database, file bersama dipertahankan
+- [x] Pesan ramah saat room tidak ditemukan/kedaluwarsa atau sesi invalid
+- [x] Jangan prune room berstatus `playing` atau room yang berisi pemain tertaut ke akun
 
 ## 3. Kritik & Saran
 **( 5 orang ) : Dec 18 2026**
- - font di pembuatan rooms terlalu kecil dan ngga konsisten
- - tampilkan tema dan waktu ngegambarnya di tengah tengah dan aga besarin
- - size brushnya lebih banyak
- - chat realtime (kayanya kesalahan websocket divpsnya, masih asumsi si, test local aman)
- - section tools jangan ada overflow / scroll-bar
- - ada bug gambar langsung terkirim saat player masuk ke sesi menggambar
- - ada bug di main laginya (kurang jelas bugnya apaan, udah cross check tapi masih belum nemu dimana bugnya)
+- [x] Font create-room diperbesar dan diseragamkan
+- [x] Tema dan timer gambar dipusatkan serta diperbesar
+- [x] Pilihan ukuran brush ditambah
+- [ ] Chat realtime di VPS perlu diuji setelah deploy; dugaan WebSocket belum terkonfirmasi
+- [x] Toolbar tools membungkus di layar kecil tanpa overflow horizontal
+- [ ] Bug auto-submit saat masuk fase menggambar ditangani pemilik project, tidak diubah di task ini
+- [ ] Bug rematch ditangani pemilik project, tidak diubah di task ini
+
+Panduan deploy Azure + Vercel, env, Nginx, email, scheduler, Reverb/Socket.IO, dan langkah cek TURN/UDP ada di `DEPLOYMENT.md`.
 
 ## 4. Considerations Dev
 - Harus ada Dashboard ngga ya (waktu)

@@ -18,6 +18,7 @@ import { DrawingPalette } from './drawing-palette'
 import { CheckBadge } from './check-badge'
 import { TimerBar } from '../../../shared/components/timer-bar'
 import { useDrawingShortcuts } from '../../../shared/hooks/use-drawing-shortcuts'
+import { playSound } from '../../../shared/audio/audio.service'
 
 function keepCountdownOpen(): void {}
 
@@ -59,6 +60,7 @@ export function DrawingStage({ room, round, code, playerId }: DrawingStageProps)
     const canvas = canvasRef.current
 
     if (!canvas || useDrawingStore.getState().strokes.length === 0) {
+      playSound('error')
       setError('Gambar sesuatu dulu sebelum mengirim.')
       return
     }
@@ -70,6 +72,7 @@ export function DrawingStage({ room, round, code, playerId }: DrawingStageProps)
     try {
       const file = await canvasToUploadFile(canvas)
       await submitDrawing(code, file)
+      playSound('success')
       setSubmitted(true)
       setConfirmOpen(false)
       void queryClient.invalidateQueries({ queryKey: ['room', code] })
@@ -79,6 +82,7 @@ export function DrawingStage({ room, round, code, playerId }: DrawingStageProps)
         setConfirmOpen(false)
         void queryClient.invalidateQueries({ queryKey: ['room', code] })
       } else {
+        playSound('error')
         setError(getApiErrorMessage(submitError))
       }
     } finally {
@@ -246,7 +250,7 @@ export function DrawingStage({ room, round, code, playerId }: DrawingStageProps)
 
               return (
                 <li key={player.id} className="flex items-center gap-2.5">
-                  <Avatar name={player.nickname} emoji={player.avatar} size="sm" />
+                  <Avatar name={player.nickname} emoji={player.avatar} profileColor={player.background_color} size="sm" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold">
                       {player.nickname}

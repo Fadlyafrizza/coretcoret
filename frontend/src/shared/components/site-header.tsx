@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Logo } from './logo'
 import { ThemeSwitcher } from './theme-switcher'
+import { AudioControl } from '../audio/audio-control'
 
 interface SiteHeaderProps {
   right?: ReactNode
@@ -31,6 +32,8 @@ export function SiteHeader({
       </div>
       <div className="flex items-center gap-2">
         {right}
+        <Link to="/account" className="btn btn-ghost min-h-11 px-3 text-sm font-bold">Akun</Link>
+        <AudioControl />
         <ThemeSwitcher />
       </div>
     </header>

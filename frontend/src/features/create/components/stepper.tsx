@@ -22,7 +22,7 @@ function Stepper({
       <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface-2 p-1.5">
         <button
           type="button"
-          className="btn btn-secondary btn-icon size-9"
+          className="btn btn-secondary btn-icon size-11"
           onClick={() => onChange(Math.max(min, value - 1))}
           disabled={value <= min}
           aria-label={`Kurangi ${label}`}
@@ -39,7 +39,7 @@ function Stepper({
         </span>
         <button
           type="button"
-          className="btn btn-secondary btn-icon size-9"
+          className="btn btn-secondary btn-icon size-11"
           onClick={() => onChange(Math.min(max, value + 1))}
           disabled={value >= max}
           aria-label={`Tambah ${label}`}

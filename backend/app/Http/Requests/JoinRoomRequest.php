@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Support\PlayerBackgroundColor;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class JoinRoomRequest extends FormRequest
 {
@@ -20,6 +22,10 @@ class JoinRoomRequest extends FormRequest
         if (is_string($this->input('avatar'))) {
             $this->merge(['avatar' => trim($this->input('avatar'))]);
         }
+
+        if (is_string($this->input('background_color'))) {
+            $this->merge(['background_color' => strtoupper($this->input('background_color'))]);
+        }
     }
 
     /**
@@ -30,6 +36,7 @@ class JoinRoomRequest extends FormRequest
         return [
             'nickname' => ['required', 'string', 'max:50'],
             'avatar' => ['nullable', 'string', 'max:255'],
+            'background_color' => ['sometimes', 'string', Rule::in(PlayerBackgroundColor::OPTIONS)],
         ];
     }
 

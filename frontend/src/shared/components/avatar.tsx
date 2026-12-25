@@ -16,12 +16,14 @@ const sizeClasses: Record<AvatarSize, string> = {
 interface AvatarProps {
   name: string
   emoji?: string | null
+  profileColor?: string | null
+  imageUrl?: string | null
   size?: AvatarSize
   className?: string
   style?: CSSProperties
 }
 
-export function Avatar({ name, emoji, size = 'md', className, style }: AvatarProps) {
+export function Avatar({ name, emoji, profileColor, imageUrl, size = 'md', className, style }: AvatarProps) {
   const fallback = initialsFor(name)
   const background = avatarBackground(name)
 
@@ -32,11 +34,11 @@ export function Avatar({ name, emoji, size = 'md', className, style }: AvatarPro
         sizeClasses[size],
         className,
       )}
-      style={{ backgroundColor: background, ...style }}
+      style={{ backgroundColor: profileColor ?? background, ...style }}
       title={name}
       aria-hidden="true"
     >
-      {emoji ? <span className="leading-none">{emoji}</span> : <span>{fallback}</span>}
+      {imageUrl ? <img src={imageUrl} alt="" width="112" height="112" className="size-full object-cover" /> : emoji ? <span className="leading-none">{emoji}</span> : <span>{fallback}</span>}
     </span>
   )
 }

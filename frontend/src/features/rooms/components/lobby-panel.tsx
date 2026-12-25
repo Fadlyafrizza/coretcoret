@@ -13,6 +13,7 @@ import {
   Sparkles,
   Star,
   Users,
+  Video,
 } from 'lucide-react'
 import { SiteHeader } from '../../../shared/components/site-header'
 import { DoodleSquiggle, DoodleStar } from '../../../shared/components/doodles'
@@ -23,9 +24,13 @@ import type { Room } from '../../../shared/api/types'
 import { getApiErrorMessage } from '../../../shared/api/http'
 import { cn } from '../../../shared/lib/cn'
 import { usePageTitle } from '../../../shared/hooks/use-page-title'
-import { leaveRoom, startRoom } from '../api/rooms.api'
+import { leaveRoom, startRoom, updateRoomSettings } from '../api/rooms.api'
 import { forgetPlayerRoom } from '../../session/session.service'
 import { RoomCode } from './room-code'
+import { PlayerBackgroundPicker } from '../../../shared/components/player-background-picker'
+import { updatePlayerProfile } from '../api/rooms.api'
+import { usePlayerSession } from '../../session/session.store'
+import { playSound } from '../../../shared/audio/audio.service'
 import { PlayerCard } from './player-card'
 import { StatTile } from './stat-tile'
 
@@ -41,6 +46,7 @@ export function LobbyPanel({ room, playerId }: LobbyPanelProps) {
   const queryClient = useQueryClient()
   const players = room.players ?? []
   const me = players.find((player) => player.id === playerId)
+  const setSessionBackgroundColor = usePlayerSession((state) => state.setBackgroundColor)
   const isHost = Boolean(me?.is_host)
   const connectedPlayers = players.filter((player) => player.is_connected)
   const canStart = isHost && connectedPlayers.length >= 2
@@ -65,6 +71,24 @@ export function LobbyPanel({ room, playerId }: LobbyPanelProps) {
       void queryClient.invalidateQueries({ queryKey: ['room', room.code] })
       navigate(`/rooms/${room.code}/game`)
     },
+    onError: () => playSound('error'),
+  })
+
+  const profileMutation = useMutation({
+    mutationFn: (backgroundColor: string) => updatePlayerProfile(room.code, backgroundColor),
+    onSuccess: (updatedRoom, backgroundColor) => {
+      queryClient.setQueryData(['room', room.code], updatedRoom)
+      setSessionBackgroundColor(backgroundColor)
+    },
+    onError: () => playSound('error'),
+  })
+
+  const settingsMutation = useMutation({
+    mutationFn: (allow: boolean) => updateRoomSettings(room.code, allow),
+    onSuccess: (updatedRoom) => {
+      queryClient.setQueryData(['room', room.code], updatedRoom)
+    },
+    onError: () => playSound('error'),
   })
 
   const leaveMutation = useMutation({
@@ -73,6 +97,7 @@ export function LobbyPanel({ room, playerId }: LobbyPanelProps) {
       forgetPlayerRoom()
       navigate('/')
     },
+    onError: () => playSound('error'),
   })
 
   async function copyShareLink() {
@@ -205,6 +230,20 @@ export function LobbyPanel({ room, playerId }: LobbyPanelProps) {
                 </span>
               </div>
 
+              <div className="mt-5 rounded-2xl border border-line bg-surface-2 p-4">
+                <p className="mb-3 text-sm font-bold text-ink">Warna kartu profilmu</p>
+                <PlayerBackgroundPicker
+                  value={me?.background_color ?? '#F4D35E'}
+                  onChange={(color) => profileMutation.mutate(color)}
+                  disabled={profileMutation.isPending}
+                />
+                {profileMutation.error && (
+                  <p role="alert" className="mt-2 text-xs font-semibold text-danger">
+                    Warna belum tersimpan. Coba pilih lagi.
+                  </p>
+                )}
+              </div>
+
               <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
                 {players.map((player) => (
                   <PlayerCard key={player.id} player={player} isMe={player.id === playerId} />
@@ -227,6 +266,56 @@ export function LobbyPanel({ room, playerId }: LobbyPanelProps) {
                   +{hiddenSlots} kursi kosong lainnya
                 </p>
               )}
+
+              <div className="mt-4 rounded-2xl border border-line bg-surface-2 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 text-sm font-bold text-ink">
+                      <Video className="size-4 shrink-0 text-accent" />
+                      Kamera & mic saat menggambar
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-muted">
+                      {room.allow_call_during_drawing
+                        ? 'Diizinkan: kamera & mic tetap bisa dipakai saat fase menggambar.'
+                        : 'Dibatasi: kamera & mic otomatis mati saat menggambar, lalu aktif lagi saat menilai.'}
+                    </p>
+                  </div>
+                  {isHost ? (
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={room.allow_call_during_drawing}
+                      aria-label="Izinkan kamera & mic saat fase menggambar"
+                      className={cn(
+                        'relative h-7 w-12 shrink-0 rounded-full border transition-colors',
+                        room.allow_call_during_drawing
+                          ? 'border-accent bg-accent'
+                          : 'border-line bg-surface',
+                      )}
+                      disabled={settingsMutation.isPending}
+                      onClick={() =>
+                        settingsMutation.mutate(!room.allow_call_during_drawing)
+                      }
+                    >
+                      <span
+                        className={cn(
+                          'absolute left-0.5 top-0.5 size-5 rounded-full bg-surface shadow-sm transition-transform',
+                          room.allow_call_during_drawing && 'translate-x-5',
+                        )}
+                      />
+                    </button>
+                  ) : (
+                    <span className="chip shrink-0">
+                      {room.allow_call_during_drawing ? 'Diizinkan' : 'Dibatasi'}
+                    </span>
+                  )}
+                </div>
+                {settingsMutation.error && (
+                  <div className="mt-2">
+                    <ErrorNotice message={getApiErrorMessage(settingsMutation.error)} />
+                  </div>
+                )}
+              </div>
 
               <div className="mt-auto pt-6">
                 {isHost ? (

@@ -1,0 +1,16 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://loka.eastasia.cloudapp.azure.com/api/:path*"
+    },
+    {
+      "source": "/sanctum/:path*",
+      "destination": "https://loka.eastasia.cloudapp.azure.com/sanctum/:path*"
+    },
+    {
+      "source": "/storage/:path*",
+      "destination": "https://loka.eastasia.cloudapp.azure.com/storage/:path*"
+    }
+  ]
+}

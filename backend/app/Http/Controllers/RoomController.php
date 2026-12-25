@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\CreateRoomRequest;
 use App\Http\Requests\JoinRoomRequest;
+use App\Http\Requests\UpdatePlayerProfileRequest;
+use App\Http\Requests\UpdateRoomSettingsRequest;
 use App\Http\Resources\RoomResource;
 use App\Http\Resources\RoomResultsResource;
 use App\Http\Resources\RoomSessionResource;
@@ -52,6 +54,28 @@ class RoomController extends Controller
     {
         $player = $this->playerFromRequest($request);
         $roomService->reconnectRoom($code, $player);
+
+        return new RoomResource($roomService->roomState($code, $player));
+    }
+
+    public function updateProfile(
+        string $code,
+        UpdatePlayerProfileRequest $request,
+        RoomService $roomService,
+    ): RoomResource {
+        $player = $this->playerFromRequest($request);
+        $roomService->updatePlayerProfile($code, $player, $request->validated()['background_color']);
+
+        return new RoomResource($roomService->roomState($code, $player));
+    }
+
+    public function updateSettings(
+        string $code,
+        UpdateRoomSettingsRequest $request,
+        RoomService $roomService,
+    ): RoomResource {
+        $player = $this->playerFromRequest($request);
+        $roomService->updateSettings($code, $player, $request->validated());
 
         return new RoomResource($roomService->roomState($code, $player));
     }

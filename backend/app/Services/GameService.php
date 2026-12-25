@@ -297,7 +297,11 @@ class GameService
                 'body' => $body,
             ]);
 
-            $comment->load('player');
+            $commenter->loadMissing('user');
+            $comment->load('player.user');
+            $avatarUrl = $commenter->user?->avatar_path === null
+                ? null
+                : Storage::disk('public')->url($commenter->user->avatar_path);
 
             CommentPosted::dispatch(
                 $room->code,
@@ -305,6 +309,8 @@ class GameService
                 $drawing->id,
                 $commenter->nickname,
                 $commenter->avatar,
+                $avatarUrl,
+                $commenter->background_color,
                 $comment->body,
                 $comment->created_at?->toIso8601String() ?? now()->toIso8601String(),
             );
@@ -371,6 +377,7 @@ class GameService
                 ->orderBy('nickname')
                 ->orderBy('id')
                 ->with([
+                    'user',
                     'drawings' => fn (HasMany $drawings) => $drawings
                         ->orderBy('round_id')
                         ->orderBy('id')
@@ -379,7 +386,7 @@ class GameService
                             'comments' => fn (HasMany $comments) => $comments
                                 ->orderBy('created_at')
                                 ->orderBy('id')
-                                ->with('player'),
+                                ->with('player.user'),
                         ]),
                 ]),
         ]);

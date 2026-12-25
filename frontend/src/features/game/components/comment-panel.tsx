@@ -103,7 +103,7 @@ export function CommentPanel({
         ) : (
           comments.map((comment) => (
             <div key={comment.comment_id} className="flex items-start gap-2">
-              <Avatar name={comment.nickname} emoji={comment.avatar} size="xs" className="mt-0.5" />
+              <Avatar name={comment.nickname} emoji={comment.avatar} profileColor={comment.background_color} imageUrl={comment.avatar_url} size="xs" className="mt-0.5" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="truncate text-[0.7rem] font-extrabold text-ink">

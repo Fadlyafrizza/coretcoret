@@ -11,6 +11,8 @@ import { SiteHeader } from '../../../shared/components/site-header'
 import { LoadingScreen, Spinner } from '../../../shared/components/spinner'
 import { DoodleStar } from '../../../shared/components/doodles'
 import { useDrawingStore } from '../../../shared/hooks/canvas-store'
+import { playSound } from '../../../shared/audio/audio.service'
+import { useAudioScene } from '../../../shared/audio/use-audio-scene'
 import { usePageTitle } from '../../../shared/hooks/use-page-title'
 import { getRoom, leaveRoom, reconnectRoom } from '../../rooms/api/rooms.api'
 import { useRoomRealtime } from '../../rooms/hooks/use-room-realtime'
@@ -29,6 +31,9 @@ export function GamePage() {
   const clearRoom = usePlayerSession((state) => state.clearRoom)
   const isMember = isSessionMemberOfRoom(session, roomCode)
   const reconnectStarted = useRef(false)
+  const seenCommentIds = useRef(new Set<number>())
+  const previousPhase = useRef<{ roundId: number; phase: string } | null>(null)
+  const previousDrawingId = useRef<number | null>(null)
   const [liveComments, setLiveComments] = useState<LiveCommentEvent[]>([])
   const [leaveOpen, setLeaveOpen] = useState(false)
 
@@ -40,6 +45,32 @@ export function GamePage() {
   })
 
   const activeRound = roomQuery.data?.round ?? null
+  const phase = activeRound?.phase
+  const activeRoundId = activeRound?.id
+  const drawingId = activeRound?.current_drawing?.id ?? null
+
+  useAudioScene(phase === 'drawing' ? 'drawing' : phase === 'judging' ? 'judging' : null)
+
+  useEffect(() => {
+    if (!activeRoundId || !phase) return
+
+    const previous = previousPhase.current
+    if (
+      (!previous || previous.roundId !== activeRoundId || previous.phase !== phase) &&
+      (phase === 'drawing' || phase === 'judging')
+    ) {
+      playSound('phaseStart')
+    }
+
+    previousPhase.current = { roundId: activeRoundId, phase }
+  }, [activeRoundId, phase])
+
+  useEffect(() => {
+    if (drawingId !== null && previousDrawingId.current !== null && drawingId !== previousDrawingId.current) {
+      playSound('drawing')
+    }
+    previousDrawingId.current = drawingId
+  }, [drawingId])
 
   usePageTitle(
     roomQuery.data
@@ -48,14 +79,17 @@ export function GamePage() {
   )
 
   const handleComment = useCallback((comment: LiveCommentEvent) => {
-    setLiveComments((current) => {
-      if (current.some((item) => item.comment_id === comment.comment_id)) {
-        return current
-      }
+    if (seenCommentIds.current.has(comment.comment_id)) {
+      return
+    }
 
-      return [...current.slice(-149), comment]
-    })
-  }, [])
+    seenCommentIds.current.add(comment.comment_id)
+    setLiveComments((current) => [...current.slice(-149), comment])
+
+    if (comment.nickname !== session.nickname) {
+      playSound('comment')
+    }
+  }, [session.nickname])
 
   useRoomRealtime(isMember ? roomCode : undefined, { onComment: handleComment })
 
@@ -108,6 +142,7 @@ export function GamePage() {
       navigate('/', { replace: true })
     },
     onError: (error) => {
+      playSound('error')
       if (getApiErrorStatus(error) === 409) {
         setLeaveOpen(false)
         void queryClient.invalidateQueries({ queryKey: ['room', roomCode] })
@@ -168,7 +203,6 @@ export function GamePage() {
     return <Navigate to={`/rooms/${room.code}/results`} replace />
   }
 
-  const phase = activeRound?.phase
   const playerId = session.playerId
 
   return (

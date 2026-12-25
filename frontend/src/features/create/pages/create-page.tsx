@@ -6,6 +6,8 @@ import { ArrowBigUpDashIcon, Check, Dices, Users } from "lucide-react";
 import { SiteHeader } from "../../../shared/components/site-header";
 import { Avatar } from "../../../shared/components/avatar";
 import { AvatarPicker } from "../../../shared/components/avatar-picker";
+import { PlayerBackgroundPicker } from "../../../shared/components/player-background-picker";
+import { playerBackgrounds } from "../../../shared/lib/player-backgrounds";
 import { DoodleStar } from "../../../shared/components/doodles";
 import { ErrorNotice } from "../../../shared/components/error-notice";
 import { usePageTitle } from "../../../shared/hooks/use-page-title";
@@ -19,6 +21,7 @@ import { OptionChip } from "../components/option-chip";
 import { Stepper } from "../components/stepper";
 import { StarIcon } from "../../../shared/components/star-icon";
 import { PencilLineIcon } from "../../../shared/components/pencil-icon";
+import { playSound } from "../../../shared/audio/audio.service";
 
 type PresetId = "cepat" | "santai" | "custom";
 
@@ -107,6 +110,8 @@ export function CreatePage() {
   const [initialConfig] = useState(() => resolveInitialConfig(rematchConfig));
   const [nickname, setNickname] = useState(session.nickname ?? "");
   const [avatar, setAvatar] = useState(session.avatar ?? randomAvatar());
+  const backgroundColor = session.backgroundColor;
+  const setBackgroundColor = usePlayerSession((state) => state.setBackgroundColor);
   const [preset, setPreset] = useState<PresetId>(initialConfig.preset);
   const [config, setConfig] = useState<RoomConfig>(initialConfig.config);
   const [formError, setFormError] = useState<string | null>(null);
@@ -117,6 +122,7 @@ export function CreatePage() {
       rememberPlayerSession(playerSession);
       navigate(`/rooms/${playerSession.room.code}`);
     },
+    onError: () => playSound('error'),
   });
 
   function applyPreset(id: Exclude<PresetId, "custom">) {
@@ -132,6 +138,8 @@ export function CreatePage() {
   function randomizeProfile() {
     setNickname(randomNickname());
     setAvatar(randomAvatar());
+    const randomColor = playerBackgrounds[Math.floor(Math.random() * playerBackgrounds.length)].value;
+    setBackgroundColor(randomColor);
     setFormError(null);
   }
 
@@ -149,6 +157,7 @@ export function CreatePage() {
     createMutation.mutate({
       nickname: trimmedNickname,
       avatar,
+      background_color: backgroundColor,
       max_players: config.maxPlayers,
       total_rounds: config.rounds,
       draw_time: config.drawTime,
@@ -161,10 +170,10 @@ export function CreatePage() {
       <SiteHeader />
 
       <main className="mx-auto my-auto w-full max-w-7xl px-5 pb-16 sm:px-8">
-        <div className="mb-6 w-full flex flex-row justify-between items-end">
-          <div>
-            <p className="eyebrow text-accent text-xl -mb-2">Buat room baru</p>
-            <h1 className="mt-3 font-display text-4xl font-extrabold tracking-[-0.04em] text-on-bg sm:text-5xl">
+        <div className="mb-6 flex w-full flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="eyebrow text-accent">Buat room baru</p>
+            <h1 className="mt-2 font-display text-3xl font-extrabold leading-tight tracking-[-0.04em] text-on-bg sm:text-5xl">
               Baru gambar bareng.
             </h1>
           </div>
@@ -189,7 +198,7 @@ export function CreatePage() {
 
             <label
               htmlFor="nickname"
-              className="mt-6 block text-lg font-bold text-ink"
+              className="mt-6 block font-sans text-base font-bold text-ink"
             >
               Nickname
             </label>
@@ -208,14 +217,14 @@ export function CreatePage() {
               />
               <button
                 type="button"
-                className="btn btn-secondary btn-sm absolute right-1.5 top-1/2 -translate-y-1/2"
+                className="btn btn-secondary btn-sm absolute right-1.5 top-1/2 min-h-11 -translate-y-1/2"
                 onClick={randomizeProfile}
               >
                 <Dices className="size-3.5" />
                 Acak
               </button>
             </div>
-            <p className="mt-1.5 text-right text-[0.68rem] font-medium text-muted">
+            <p className="mt-1.5 text-right text-xs font-medium text-muted">
               {nickname.length}/50
             </p>
 
@@ -224,14 +233,20 @@ export function CreatePage() {
               <AvatarPicker value={avatar} onChange={setAvatar} />
             </div>
 
+            <p className="mt-5 text-sm font-bold text-ink">Warna kartu profil</p>
+            <div className="mt-3">
+              <PlayerBackgroundPicker value={backgroundColor} onChange={setBackgroundColor} />
+            </div>
+
             <div className="mt-6 flex items-center gap-3 rounded-2xl border border-line bg-surface-2 p-3">
               <Avatar
                 name={nickname.trim() || "Kamu"}
                 emoji={avatar}
+                profileColor={backgroundColor}
                 size="lg"
               />
               <div className="min-w-0">
-                <p className="text-[0.65rem] font-bold uppercase tracking-wider text-muted">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted">
                   Tampilanmu di room
                 </p>
                 <p className="truncate font-display text-lg font-extrabold">
@@ -243,7 +258,7 @@ export function CreatePage() {
 
           <div className="grid content-start gap-5">
             <section className="card p-6 sm:p-7">
-              <p className="eyebrow text-lg">02 — Aturan main</p>
+              <p className="eyebrow">02 — Aturan main</p>
               <div className="mt-5 grid gap-2 sm:grid-cols-3">
                 {presetDetails.map((item) => {
                   const active = preset === item.id;
@@ -265,7 +280,7 @@ export function CreatePage() {
                         <span className="font-bold text-ink">{item.label}</span>
                         {active && <Check className="size-4 text-accent" />}
                       </span>
-                      <span className="mt-1 block text-[0.68rem] font-medium text-muted">
+                      <span className="mt-1 block text-sm font-medium leading-snug text-muted">
                         {item.hint}
                       </span>
                     </button>
@@ -288,7 +303,7 @@ export function CreatePage() {
                       <Check className="size-4 text-accent" />
                     )}
                   </span>
-                  <span className="mt-1 block text-[0.68rem] font-medium text-muted">
+                  <span className="mt-1 block text-sm font-medium leading-snug text-muted">
                     Atur sendiri semuanya
                   </span>
                 </button>
@@ -383,22 +398,22 @@ export function CreatePage() {
               <span className="tape -top-2 right-10 rotate-6" />
               <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="eyebrow text-lg">03 — Ringkasan</p>
+                  <p className="eyebrow">03 — Ringkasan</p>
                   <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight">
                     {config.rounds} ronde, {config.maxPlayers} pemain.
                   </h2>
                   <div className="mt-3 flex flex-wrap gap-1.5">
-                    <span className="chip text-lg">
+                    <span className="chip text-base">
                       <Users className="size-3.5" />
                       {config.maxPlayers} kursi
                     </span>
-                    <span className="chip text-lg">
+                    <span className="chip text-base">
                       {config.drawTime} dtk gambar
                     </span>
-                    <span className="chip text-lg">
+                    <span className="chip text-base">
                       {config.judgeTime} dtk nilai
                     </span>
-                    <span className="chip text-lg">{config.rounds} ronde</span>
+                    <span className="chip text-base">{config.rounds} ronde</span>
                   </div>
                 </div>
 

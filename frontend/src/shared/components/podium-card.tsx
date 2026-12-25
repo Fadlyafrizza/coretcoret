@@ -53,6 +53,8 @@ export function PodiumCard({
       <Avatar
         name={entry.nickname}
         emoji={entry.avatar}
+        profileColor={entry.background_color}
+        imageUrl={entry.avatar_url}
         size={isChampion ? "xl" : "lg"}
         className="mx-auto mt-2.5"
       />

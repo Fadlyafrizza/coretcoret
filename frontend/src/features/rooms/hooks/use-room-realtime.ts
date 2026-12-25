@@ -7,15 +7,19 @@ import type { LiveCommentEvent } from '../../../shared/api/types'
 const roomEvents = [
   '.PlayerJoined',
   '.PlayerLeft',
+  '.PlayerProfileUpdated',
   '.RoundStarted',
   '.JudgingStarted',
   '.DrawingChanged',
   '.RatingSubmitted',
   '.RoundFinished',
+  '.RoomSettingsUpdated',
 ] as const
 
 export interface RoomRealtimeHandlers {
   onComment?: (comment: LiveCommentEvent) => void
+  onPlayerJoined?: (playerId?: number) => void
+  onPlayerLeft?: (playerId?: number) => void
 }
 
 export function useRoomRealtime(
@@ -48,6 +52,12 @@ export function useRoomRealtime(
     }
 
     roomEvents.forEach((eventName) => channel.listen(eventName, refreshRoom))
+    channel.listen('.PlayerJoined', (payload: { player_id?: number }) =>
+      handlersRef.current?.onPlayerJoined?.(payload.player_id),
+    )
+    channel.listen('.PlayerLeft', (payload: { player_id?: number }) =>
+      handlersRef.current?.onPlayerLeft?.(payload.player_id),
+    )
     channel.listen('.CommentPosted', (payload: LiveCommentEvent) => {
       handlersRef.current?.onComment?.(payload)
     })
