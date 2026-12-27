@@ -94,9 +94,9 @@ Untuk akun Gmail khusus CoretYuk:
 MAIL_MAILER=smtp
 MAIL_HOST=smtp.gmail.com
 MAIL_PORT=587
+MAIL_SCHEME=smtp
 MAIL_USERNAME=<alamat Gmail khusus CoretYuk>
 MAIL_PASSWORD=<Google App Password>
-MAIL_ENCRYPTION=tls
 MAIL_FROM_ADDRESS=<alamat Gmail khusus CoretYuk>
 MAIL_FROM_NAME="CoretYuk"
 ```

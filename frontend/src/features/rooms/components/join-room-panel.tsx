@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -18,6 +18,7 @@ import { joinRoom } from '../api/rooms.api'
 import { rememberPlayerSession } from '../../session/session.service'
 import { usePlayerSession } from '../../session/session.store'
 import { playSound } from '../../../shared/audio/audio.service'
+import { getAccount } from '../../account/account.api'
 
 interface JoinRoomPanelProps {
   code: string
@@ -29,10 +30,24 @@ export function JoinRoomPanel({ code }: JoinRoomPanelProps) {
   const queryClient = useQueryClient()
   const session = usePlayerSession()
   const [nickname, setNickname] = useState(session.nickname ?? '')
+  const nicknameEdited = useRef(false)
   const [avatar, setAvatar] = useState(session.avatar ?? randomAvatar())
   const backgroundColor = session.backgroundColor
   const setBackgroundColor = usePlayerSession((state) => state.setBackgroundColor)
   const [formError, setFormError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    getAccount()
+      .then((account) => {
+        if (active && !nicknameEdited.current) setNickname(account.name.slice(0, 50))
+      })
+      .catch(() => undefined)
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   const joinMutation = useMutation({
     mutationFn: () =>
@@ -63,6 +78,7 @@ export function JoinRoomPanel({ code }: JoinRoomPanelProps) {
   }
 
   function randomizeProfile() {
+    nicknameEdited.current = true
     setNickname(randomNickname())
     setAvatar(randomAvatar())
     setBackgroundColor(playerBackgrounds[Math.floor(Math.random() * playerBackgrounds.length)].value)
@@ -113,6 +129,7 @@ export function JoinRoomPanel({ code }: JoinRoomPanelProps) {
               id="join-nickname"
               value={nickname}
               onChange={(event) => {
+                nicknameEdited.current = true
                 setNickname(event.target.value.slice(0, 50))
                 setFormError(null)
               }}

@@ -47,9 +47,8 @@ export function DrawingStage({ room, round, code, playerId }: DrawingStageProps)
 
   useDrawingShortcuts(canvasRef, !drawingDisabled)
   const players = room.players ?? []
-  const connectedCount = players.filter((player) => player.is_connected).length
   const hasStrokes = strokeCount > 0
-  const progressTotal = Math.max(connectedCount, round.drawings_count)
+  const progressTotal = Math.max(players.length, round.drawings_count)
   const progress = progressTotal > 0 ? Math.min(round.drawings_count / progressTotal, 1) : 0
 
   async function submitSnapshot() {

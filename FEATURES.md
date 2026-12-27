@@ -43,6 +43,7 @@ Daftar fitur yang **sudah ada** di project ini, plus rencana fitur baru yang bel
 - [x] Eraser mengecat warna background (bukan transparan)
 - [x] Fill region flood-fill + deteksi kanvas penuh
 - [x] Hint "Seluruh kanvas terisi. Ctrl+Z untuk membatalkan."
+- [x] Setelah semua pemain mengirim gambar, fase menggambar dipercepat dengan hitung mundur 3 detik; pemain disconnect tetap ditunggu.
 - [x] Keyboard shortcutsPanduan deploy Azure + Vercel, env, Nginx, email, scheduler, Reverb/Socket.IO, dan langkah cek TURN/UDP ada di `DEPLOYMENT.md`.
 
 ## 4. Considerations Dev

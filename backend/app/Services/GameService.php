@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Events\CommentPosted;
 use App\Events\DrawingChanged;
+use App\Events\DrawingTimerUpdated;
 use App\Events\JudgingStarted;
 use App\Events\RatingSubmitted;
 use App\Events\RoundFinished;
@@ -33,6 +34,8 @@ use Throwable;
 class GameService
 {
     private const ROUND_PREPARATION_SECONDS = 3;
+
+    private const DRAWING_COMPLETE_GRACE_SECONDS = 3;
 
     public function startGame(string $code, Player $player): Round
     {
@@ -149,10 +152,35 @@ class GameService
 
                 $imageStored = true;
 
-                return $round->drawings()->create([
+                $drawing = $round->drawings()->create([
                     'player_id' => $player->id,
                     'image_path' => $storedPath,
                 ]);
+
+                $playerCount = $room->players()->count();
+                $drawingCount = $round->drawings()->count();
+                $shortenedEndsAt = now()->addSeconds(self::DRAWING_COMPLETE_GRACE_SECONDS);
+
+                if (
+                    $playerCount > 0
+                    && $drawingCount >= $playerCount
+                    && $round->drawing_ends_at !== null
+                    && $round->drawing_ends_at->greaterThan($shortenedEndsAt)
+                ) {
+                    $round->update(['drawing_ends_at' => $shortenedEndsAt]);
+
+                    DrawingTimerUpdated::dispatch(
+                        $room->code,
+                        $round->id,
+                        $shortenedEndsAt->toIso8601String(),
+                    );
+
+                    EndDrawingPhaseJob::dispatch($round->id)
+                        ->delay($shortenedEndsAt)
+                        ->afterCommit();
+                }
+
+                return $drawing;
             });
         } catch (Throwable $exception) {
             if ($imageStored && $storedPath !== null) {

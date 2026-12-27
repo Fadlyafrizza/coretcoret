@@ -9,6 +9,7 @@ const roomEvents = [
   '.PlayerLeft',
   '.PlayerProfileUpdated',
   '.RoundStarted',
+  '.DrawingTimerUpdated',
   '.JudgingStarted',
   '.DrawingChanged',
   '.RatingSubmitted',

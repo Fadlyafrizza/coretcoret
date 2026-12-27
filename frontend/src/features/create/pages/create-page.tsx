@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
@@ -22,6 +22,7 @@ import { Stepper } from "../components/stepper";
 import { StarIcon } from "../../../shared/components/star-icon";
 import { PencilLineIcon } from "../../../shared/components/pencil-icon";
 import { playSound } from "../../../shared/audio/audio.service";
+import { getAccount } from "../../account/account.api";
 
 type PresetId = "cepat" | "santai" | "custom";
 
@@ -109,12 +110,26 @@ export function CreatePage() {
   const rematchConfig = (location.state as CreateLocationState | null)?.rematch;
   const [initialConfig] = useState(() => resolveInitialConfig(rematchConfig));
   const [nickname, setNickname] = useState(session.nickname ?? "");
+  const nicknameEdited = useRef(false);
   const [avatar, setAvatar] = useState(session.avatar ?? randomAvatar());
   const backgroundColor = session.backgroundColor;
   const setBackgroundColor = usePlayerSession((state) => state.setBackgroundColor);
   const [preset, setPreset] = useState<PresetId>(initialConfig.preset);
   const [config, setConfig] = useState<RoomConfig>(initialConfig.config);
   const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getAccount()
+      .then((account) => {
+        if (active && !nicknameEdited.current) setNickname(account.name.slice(0, 50));
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const createMutation = useMutation({
     mutationFn: createRoom,
@@ -136,6 +151,7 @@ export function CreatePage() {
   }
 
   function randomizeProfile() {
+    nicknameEdited.current = true;
     setNickname(randomNickname());
     setAvatar(randomAvatar());
     const randomColor = playerBackgrounds[Math.floor(Math.random() * playerBackgrounds.length)].value;
@@ -207,6 +223,7 @@ export function CreatePage() {
                 id="nickname"
                 value={nickname}
                 onChange={(event) => {
+                  nicknameEdited.current = true;
                   setNickname(event.target.value.slice(0, 50));
                   setFormError(null);
                 }}

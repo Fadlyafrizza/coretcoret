@@ -25,12 +25,12 @@ export function resolveMediaAccess(room: Room | undefined): MediaAccess {
       ? { allowed: true, lockReason: null }
       : {
           allowed: false,
-          lockReason: 'Kamera & mic dimatikan saat fase menggambar. Akan aktif lagi saat menilai.',
+          lockReason: 'Kamera & mic dimatikan.',
         }
   }
 
   return {
     allowed: false,
-    lockReason: 'Kamera & mic aktif lagi saat ronde masuk fase menilai.',
+    lockReason: 'Kamera & mic aktif lagi saat fase menilai.',
   }
 }
