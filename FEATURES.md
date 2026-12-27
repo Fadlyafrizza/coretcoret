@@ -12,7 +12,7 @@ Daftar fitur yang **sudah ada** di project ini, plus rencana fitur baru yang bel
 - [x] Buat room baru (guest, tanpa akun) — `POST /api/rooms`
 - [x] Kode room 6 karakter unik yang bisa dibagikan
 - [x] Gabung room lewat kode (status room harus `waiting`)
-- [x] Nickname unik per room (maks. 50 karakter)
+- [x] Nickname unik per room (maks. 50 karakter); user login otomatis memakai nama akun sebagai default saat membuat atau gabung room, dan tetap bisa mengubahnya
 - [x] Avatar emoji/teks pilihan (maks. 255 karakter)
 - [x] Identitas guest via token `X-Player-Token` (UUID, disimpan di localStorage `coretyuk-player-session`)
 - [x] Host room & transfer host otomatis saat host keluar
@@ -44,7 +44,7 @@ Daftar fitur yang **sudah ada** di project ini, plus rencana fitur baru yang bel
 - [x] Fill region flood-fill + deteksi kanvas penuh
 - [x] Hint "Seluruh kanvas terisi. Ctrl+Z untuk membatalkan."
 - [x] Setelah semua pemain mengirim gambar, fase menggambar dipercepat dengan hitung mundur 3 detik; pemain disconnect tetap ditunggu.
-- [x] Keyboard shortcutsPanduan deploy Azure + Vercel, env, Nginx, email, scheduler, Reverb/Socket.IO, dan langkah cek TURN/UDP ada di `DEPLOYMENT.md`.
+- [x] Keyboard shortcuts (Ctrl/Cmd+Z, Ctrl/Cmd+Y, `[`, `]`) hanya aktif saat fokus di kanvas
 
 ## 4. Considerations Dev
 - Harus ada Dashboard ngga ya (waktu)
@@ -74,7 +74,7 @@ Daftar fitur yang **sudah ada** di project ini, plus rencana fitur baru yang bel
 
 ### Realtime (Laravel Reverb + Echo)
 - [x] Channel publik `room.{code}`
-- [x] Event: `PlayerJoined`, `PlayerLeft`, `RoundStarted`, `JudgingStarted`, `DrawingChanged`, `RatingSubmitted` (cuma jumlah rating), `CommentPosted`, `RoundFinished`
+- [x] Event: `PlayerJoined`, `PlayerLeft`, `RoundStarted`, `DrawingTimerUpdated`, `JudgingStarted`, `DrawingChanged`, `RatingSubmitted` (cuma jumlah rating), `CommentPosted`, `RoundFinished`
 - [x] Sinkronisasi state room di frontend via `use-room-realtime`
 
 ### Backend & Data

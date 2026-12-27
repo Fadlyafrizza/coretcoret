@@ -25,7 +25,7 @@ VITE_REVERB_SCHEME=https
 VITE_SIGNALING_URL=https://loka.eastasia.cloudapp.azure.com
 ```
 
-Jangan set `VITE_API_BASE_URL` ke `http://localhost:8000/api` di Vercel. Setelah push perubahan, lakukan redeploy di Vercel. Deploy frontend yang sekarang masih menggunakan commit lama, jadi rewrite dan UI akun belum aktif di website sampai redeploy berhasil.
+Jangan set `VITE_API_BASE_URL` ke `http://localhost:8000/api` di Vercel. Setelah push perubahan, lakukan redeploy di Vercel agar rewrite dan UI dari commit terbaru aktif di website.
 
 ## 2. Nilai `.env` Laravel di VPS
 

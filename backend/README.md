@@ -96,7 +96,7 @@ curl http://localhost:8000/api/rooms/ABC234 \
 
 ## Realtime
 
-Subscribe Echo ke public channel `room.{code}`. Event yang tersedia: `PlayerJoined`, `PlayerLeft`, `RoundStarted`, `JudgingStarted`, `DrawingChanged`, `RatingSubmitted`, `CommentPosted`, dan `RoundFinished`. `RatingSubmitted` hanya mengirim jumlah rating, bukan nilai individual. Channel saat ini public untuk MVP; sebelum produksi, pindahkan ke presence/private channel dengan otorisasi token.
+Subscribe Echo ke public channel `room.{code}`. Event yang tersedia: `PlayerJoined`, `PlayerLeft`, `RoundStarted`, `DrawingTimerUpdated`, `JudgingStarted`, `DrawingChanged`, `RatingSubmitted`, `CommentPosted`, dan `RoundFinished`. `RatingSubmitted` hanya mengirim jumlah rating, bukan nilai individual. Channel saat ini public untuk MVP; sebelum produksi, pindahkan ke presence/private channel dengan otorisasi token.
 
 ## Tests
 
