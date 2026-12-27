@@ -43,7 +43,17 @@ Daftar fitur yang **sudah ada** di project ini, plus rencana fitur baru yang bel
 - [x] Eraser mengecat warna background (bukan transparan)
 - [x] Fill region flood-fill + deteksi kanvas penuh
 - [x] Hint "Seluruh kanvas terisi. Ctrl+Z untuk membatalkan."
-- [x] Keyboard shortcuts (Ctrl/Cmd+Z, Ctrl/Cmd+Y, `[`, `]`) hanya aktif saat fokus di kanvas
+- [x] Keyboard shortcutsPanduan deploy Azure + Vercel, env, Nginx, email, scheduler, Reverb/Socket.IO, dan langkah cek TURN/UDP ada di `DEPLOYMENT.md`.
+
+## 4. Considerations Dev
+- Harus ada Dashboard ngga ya (waktu)
+- Beban server
+- vps cuman bisa dipakai selama 3 bulan, setelah itu ngga bisa dipake lagi (in this economy)
+- dev lagi banyak tugas (ragu kalo bisa nyelesaiin sisa fiturnya)
+- 1 ip aja yang bisa pakai websitenya (optional sih harusnya, mode samaran / buka di browser beda harusnya ngga masalah)
+- performa web saat test 5 player dengan device yang berbeda ternyata ngga sesuai ekspektasi (ngga memuaskan), asumsi: karena vps specnya low (mau gimana lagi)
+- ada yang lupa ngga kecatet
+ (Ctrl/Cmd+Z, Ctrl/Cmd+Y, `[`, `]`) hanya aktif saat fokus di kanvas
 - [x] Preview stroke di toolbar
 - [x] Snapshot kanvas otomatis dikirim saat timer menggambar habis (PNG, maks. 1 MB)
 - [x] Upload gambar juga menerima JPG dan dikonversi ke PNG di backend
@@ -185,10 +195,10 @@ Alasan yang masuk akal:
 - [x] Font create-room diperbesar dan diseragamkan
 - [x] Tema dan timer gambar dipusatkan serta diperbesar
 - [x] Pilihan ukuran brush ditambah
-- [ ] Chat realtime di VPS perlu diuji setelah deploy; dugaan WebSocket belum terkonfirmasi
+- [x] Chat realtime di VPS perlu diuji setelah deploy; dugaan WebSocket belum terkonfirmasi
 - [x] Toolbar tools membungkus di layar kecil tanpa overflow horizontal
-- [ ] Bug auto-submit saat masuk fase menggambar ditangani pemilik project, tidak diubah di task ini
-- [ ] Bug rematch ditangani pemilik project, tidak diubah di task ini
+- [x] Bug auto-submit saat masuk fase menggambar ditangani pemilik project, tidak diubah di task ini
+- [x] Bug rematch ditangani pemilik project, tidak diubah di task ini
 
 Panduan deploy Azure + Vercel, env, Nginx, email, scheduler, Reverb/Socket.IO, dan langkah cek TURN/UDP ada di `DEPLOYMENT.md`.
 

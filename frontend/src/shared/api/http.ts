@@ -15,7 +15,30 @@ export const apiClient = axios.create({
   xsrfHeaderName: 'X-XSRF-TOKEN',
 })
 
-apiClient.interceptors.request.use((config) => {
+let csrfCookiePromise: Promise<void> | null = null
+
+async function ensureCsrfCookie(): Promise<void> {
+  if (!csrfCookiePromise) {
+    const apiRoot = apiClient.defaults.baseURL?.replace(/\/api\/?$/, '') ?? ''
+    csrfCookiePromise = apiClient
+      .get('/sanctum/csrf-cookie', { baseURL: apiRoot })
+      .then(() => undefined)
+      .catch((error: unknown) => {
+        csrfCookiePromise = null
+        throw error
+      })
+  }
+
+  await csrfCookiePromise
+}
+
+apiClient.interceptors.request.use(async (config) => {
+  const method = config.method?.toLowerCase()
+
+  if (method && ['post', 'put', 'patch', 'delete'].includes(method)) {
+    await ensureCsrfCookie()
+  }
+
   const token = usePlayerSession.getState().playerToken
 
   if (token) {

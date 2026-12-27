@@ -28,10 +28,6 @@ interface Envelope<T> {
   data: T
 }
 
-async function ensureCsrfCookie(): Promise<void> {
-  const apiRoot = apiClient.defaults.baseURL?.replace(/\/api\/?$/, '') ?? ''
-  await apiClient.get('/sanctum/csrf-cookie', { baseURL: apiRoot })
-}
 
 export async function getAccount(): Promise<AccountUser> {
   const response = await apiClient.get<Envelope<AccountUser>>('/auth/me')
@@ -44,7 +40,6 @@ export async function registerAccount(input: {
   password: string
   password_confirmation: string
 }): Promise<AccountUser> {
-  await ensureCsrfCookie()
   const response = await apiClient.post<{ user: AccountUser }>('/auth/register', input)
   return response.data.user
 }
@@ -54,7 +49,6 @@ export async function loginAccount(input: {
   password: string
   remember: boolean
 }): Promise<{ user: AccountUser; guest_player_linked: boolean }> {
-  await ensureCsrfCookie()
   const response = await apiClient.post<{ user: AccountUser; guest_player_linked: boolean }>('/auth/login', input)
   return response.data
 }
