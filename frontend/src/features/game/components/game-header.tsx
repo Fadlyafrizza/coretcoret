@@ -20,7 +20,6 @@ export function GameHeader({ room, round, onLeave }: GameHeaderProps) {
   const connectedCount = players.filter((player) => player.is_connected).length
   const isDrawing = round?.phase === 'drawing'
   const isJudging = round?.phase === 'judging'
-  const allPlayersSubmitted = isDrawing && players.length > 0 && round.drawings_count >= players.length
   const preparation = useCountdown(round?.drawing_starts_at, roundPreparationSeconds)
   const isPreparing = isDrawing && Boolean(round?.drawing_starts_at) && !preparation.expired
   const timerTarget = isPreparing
